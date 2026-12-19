@@ -21,12 +21,12 @@ const tables = {
  v_procurement_product_price_context:[{product_id:'p1',reference_id:'ref1',source_price:18000,source_quantity:1,source_unit:'lít',reference_base_quantity:1000,base_unit:'ml'}]
 };
 function fixture(role){
- return `globalThis.__qaRpc=[];globalThis.__qaMessages=[];
+ return `(()=>{globalThis.__qaRpc=[];globalThis.__qaMessages=[];
  const tables=${JSON.stringify(tables)};
  const sb={from(table){const data=tables[table]||[];const q={then(resolve){return Promise.resolve({data,error:null,count:0}).then(resolve)},single:async()=>({data:data[0]||null,error:null})};for(const key of ['select','order','gte','lte','neq','eq','in','limit','not'])q[key]=()=>q;return q;},
  rpc:async(name,args)=>{globalThis.__qaRpc.push({name,args});if(name!=='procurement_save_order_with_payment')throw Error('Unexpected write: '+name);return {data:{order_no:'QA-ONLY',total_amount:args.p_items.reduce((a,x)=>a+x.quantity*x.unit_price,0)},error:null};},
  auth:{signOut:async()=>{}}};
- globalThis.MAGASIN_CORE={supabase:{get:()=>sb,requireActive:async()=>({role:${JSON.stringify(role)},full_name:'QA only'}),getSession:async()=>({user:{id:'QA'}})},roles:{hasRole:(profile,roles)=>roles.includes(profile.role)},security:{escapeHtml:v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))},date:{dateKey:()=> '2026-12-19'},ui:{toast:(message,type)=>globalThis.__qaMessages.push({message,type})}};`;
+ globalThis.MAGASIN_CORE={supabase:{get:()=>sb,requireActive:async()=>({role:${JSON.stringify(role)},full_name:'QA only'}),getSession:async()=>({user:{id:'QA'}})},roles:{hasRole:(profile,roles)=>roles.includes(profile.role)},security:{escapeHtml:v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))},date:{dateKey:()=> '2026-12-19'},ui:{toast:(message,type)=>globalThis.__qaMessages.push({message,type})}};})();`;
 }
 const browser=await chromium.launch({headless:true});
 let ctx;
