@@ -1,5 +1,14 @@
 \set ON_ERROR_STOP on
 begin;
+create or replace function auth.uid() returns uuid language sql stable as
+  $$ select coalesce(nullif(current_setting('qa.actor_id',true),''),'11111111-1111-1111-1111-111111111111')::uuid $$;
+create or replace function public.current_user_role() returns text language sql stable as
+  $$ select coalesce(nullif(current_setting('qa.actor_role',true),''),'OWNER') $$;
+create or replace function public.can_access_store(p_store_id uuid) returns boolean language sql stable as
+  $$ select current_setting('qa.scope',true) is distinct from 'one'
+         or p_store_id='20000000-0000-0000-0000-000000000001'::uuid $$;
+insert into public.profiles(id,status,role,full_name,username) values
+ ('11111111-1111-1111-1111-111111111112','ACTIVE','STORE_MANAGER','Fixture Manager','qa-manager');
 insert into public.stores(id,code,status)
 select ('20000000-0000-0000-0000-00000000000'||n)::uuid,'CN'||n,'ACTIVE'
 from generate_series(1,4) n;
@@ -72,6 +81,29 @@ begin
  if exists(select 1 from public.schedule_generation_assignments a
     join public.schedule_generation_assignments b on a.id<b.id and a.user_id=b.user_id and a.work_date=b.work_date
     and a.start_time<b.end_time and b.start_time<a.end_time) then raise exception 'OVERLAP'; end if;
+ -- Only the synthetic Manager with all four stores can rerun; a scoped
+ -- Manager or Staff must not be able to mutate from a saved fingerprint.
+ snap:=public.get_workforce_global_week_snapshot_533('2026-10-26');
+ perform set_config('qa.actor_id','30000000-0000-0000-0000-000000000001',true);
+ perform set_config('qa.actor_role','STAFF',true);
+ begin
+   perform public.auto_generate_cross_store_schedule_533('2026-10-26',snap->>'fingerprint',true);
+   raise exception 'STAFF_WROTE_DRAFT';
+ exception when others then if sqlerrm<>'ROLE_NOT_ALLOWED' then raise; end if; end;
+ perform set_config('qa.actor_id','11111111-1111-1111-1111-111111111112',true);
+ perform set_config('qa.actor_role','STORE_MANAGER',true);
+ perform set_config('qa.scope','one',true);
+ begin
+   perform public.auto_generate_cross_store_schedule_533('2026-10-26',snap->>'fingerprint',true);
+   raise exception 'PARTIAL_SCOPE_WROTE_DRAFT';
+ exception when others then if sqlerrm<>'GLOBAL_FOUR_STORE_SCOPE_REQUIRED' then raise; end if; end;
+ perform set_config('qa.scope','all',true);
+ begin
+   perform public.auto_generate_cross_store_schedule_533('2026-10-26',md5('stale fixture'),true);
+   raise exception 'STALE_FINGERPRINT_ACCEPTED';
+ exception when others then if sqlerrm<>'DRAFT_CHANGED_BEFORE_SAVE' then raise; end if; end;
+ out:=public.auto_generate_cross_store_schedule_533('2026-10-26',snap->>'fingerprint',true);
+ if out->>'published'<>'false' then raise exception 'MANAGER_CALL_MUST_STAY_DRAFT'; end if;
  if exists(select 1 from public.work_schedules) then raise exception 'LIVE_TABLE_NOT_EMPTY'; end if;
  raise notice '533_RANKED_FT8_FT6_CAP_PT_RERUN_PASS';
 end $t$;
