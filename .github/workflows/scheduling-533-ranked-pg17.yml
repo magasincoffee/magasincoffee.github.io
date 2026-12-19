@@ -5,12 +5,21 @@ on:
     paths:
       - '09_QA/people-shift/scheduling-533-ranked/**'
       - '.github/workflows/scheduling-533-ranked-pg17.yml'
+  pull_request:
+    branches: ['fix/533-v2-ft8-priority-preview']
+    paths:
+      - '09_QA/people-shift/scheduling-533-ranked/**'
+      - '.github/workflows/scheduling-533-ranked-pg17.yml'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   postgres-fixture:
-    if: github.ref == 'refs/heads/qa/scheduling-533-ranked-20261219'
+    if: >-
+      github.ref == 'refs/heads/qa/scheduling-533-ranked-20261219' ||
+      (github.event_name == 'pull_request' &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       github.head_ref == 'qa/scheduling-533-ranked-20261219')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     services:
