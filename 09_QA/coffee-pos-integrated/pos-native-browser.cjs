@@ -85,7 +85,7 @@ const type={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs'
    assert.equal(await page.getByRole('dialog',{name:'Giỏ hàng'}).count(),0);
    if(width===360){
      await tile.click();
-     await page.getByRole('checkbox',{name:/Trân châu/}).check();
+     await page.getByRole('button',{name:'Thêm Trân châu',exact:true}).click();
      await page.getByRole('button',{name:'Tăng số lượng'}).click();
      await page.getByRole('button',{name:'Thêm vào giỏ'}).click();
      await page.getByText('Đã thêm 2 × Trà sữa').waitFor();
@@ -98,11 +98,17 @@ const type={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs'
      assert.equal(await page.locator('#total').textContent(),'0 đ');
    }
    await tile.click();
-   await page.getByRole('checkbox',{name:/Trân châu/}).check();
+   await page.getByRole('button',{name:/Size L/}).click();
+   await page.getByRole('button',{name:'Thêm Trân châu',exact:true}).click();
+   await page.getByRole('button',{name:'Thêm Trân châu',exact:true}).click();
+   assert.equal(await page.locator('#selected-total').textContent(),'59.000 đ');
+   await page.getByRole('button',{name:'Bớt Trân châu',exact:true}).click();
    await page.getByRole('button',{name:'Thêm vào giỏ'}).click();
    assert.equal(await page.locator('#total').textContent(),'52.000 đ');
    await page.getByRole('button',{name:'Thanh toán thử',exact:true}).click();
    assert.equal(await page.evaluate(()=>document.activeElement.id),'cash');
+   await page.getByRole('button',{name:'Đủ tiền',exact:true}).click();
+   assert.equal(await page.locator('#cash').inputValue(),'52000');
    await page.getByLabel(/Tiền khách đưa/).fill('60000');
    await page.getByRole('button',{name:'Lưu đơn tiền mặt thử'}).click();
    await page.getByRole('button',{name:'Kiểm tra lại đơn vừa gửi'}).click();
