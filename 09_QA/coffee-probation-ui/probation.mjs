@@ -8,7 +8,7 @@ const roles={OWNER:'Chủ cửa hàng',STORE_MANAGER:'Quản lý',STAFF:'Nhân v
 const lifecycle={ACTIVE:'Đang thử việc',RECOMMENDED:'Chờ chủ cửa hàng duyệt',DECIDED:'Đã có quyết định'};
 const taskState={TODO:'Chưa báo hoàn thành',READY:'Chờ xác nhận',ACCEPTED:'Đã xác nhận',REWORK:'Cần làm lại'};
 const outcomes={PASS:'Đạt thử việc',EXTEND:'Đề xuất kéo dài',END:'Không tiếp tục'};
-const todayVN=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh'}).format(new Date());
+const todayVN=(offset=0)=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh'}).format(new Date(Date.now()+offset*864e5));
 const dayText=value=>/^\d{4}-\d{2}-\d{2}$/.test(value||'')?value.split('-').reverse().join('/'):'Chưa đặt lịch';
 const button=(text,primary=false)=>{
  const b=el('button',text,primary?'primary':null);b.type='button';return b;
@@ -19,6 +19,7 @@ function select(choices){
  return s;
 }
 function field(label,control){
+ control.setAttribute('aria-label',label);
  const node=el('label');node.append(el('span',label),control);return node;
 }
 function badge(label,tone){
@@ -173,7 +174,7 @@ export function mountProbation(root,rpc) {
    };
    branch.addEventListener('change',updatePeople);updatePeople();
    const template=select((board.templates||[]).map(t=>[t.id,t.name]));template.required=true;
-   const due=el('input');due.type='date';due.min=todayVN();due.required=true;
+   const due=el('input');due.type='date';due.min=todayVN();due.max=todayVN(365);due.required=true;
    columns.append(field('Chi nhánh giao việc',branch),field('Nhân viên thử việc',hire),field('Người kèm',mentor),field('Lộ trình',template),field('Ngày đánh giá',due));
    const submit=button('Giao lộ trình',true);submit.type='submit';
    form.append(columns,el('p','Nhân viên và người kèm phải khác nhau.','muted'),submit);

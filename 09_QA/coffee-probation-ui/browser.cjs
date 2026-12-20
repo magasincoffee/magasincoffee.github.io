@@ -46,8 +46,8 @@ const server=createServer(async(req,res)=>{
    assert.equal(await page.getByText('Vy · Nhân viên mẫu').count(),0);
    await page.getByText('Giao lộ trình thử việc',{exact:true}).click();
    await page.getByLabel('Nhân viên thử việc').selectOption('new');
-   await page.getByLabel('Người kèm').selectOption('mentor');
-   await page.getByLabel('Ngày đánh giá').fill('2099-02-18');
+   await page.getByLabel('Người kèm',{exact:true}).selectOption('mentor');
+   await page.getByLabel('Ngày đánh giá').fill(new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh'}).format(new Date(Date.now()+5*864e5)));
    await page.getByRole('button',{name:'Giao lộ trình',exact:true}).click();
    await page.getByText('Đã giao lộ trình thử việc.',{exact:true}).waitFor();
    await page.getByRole('heading',{name:'Nam · Nhân viên mẫu'}).waitFor();

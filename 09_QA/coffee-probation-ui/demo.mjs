@@ -30,7 +30,7 @@ function perCase(caseRow, actor) {
 function fakeRPC(actor) {
   return async function(op,p={}) {
     const role=roles[actor];
-    const canRead=c=>actor==='owner'||(actor==='manager'&&c.branch_id==='cn1')||[c.hire_id,c.mentor_id].includes(actor);
+    const canRead=c=>actor==='owner'||(actor==='manager'&&c.branch_id==='cn1')||actor===c.hire_id||(actor===c.mentor_id&&c.state!=='DECIDED');
     if(op==='READ') return {role,actor_id:actor,
       branches:branches.filter(b=>actor==='owner'||b.id==='cn1'),
       people:role==='STORE_MANAGER'?people.filter(x=>x.branch_id==='cn1'):[],
@@ -53,7 +53,7 @@ function fakeRPC(actor) {
       const hire=people.find(x=>x.id===p.hire_id&&x.branch_id==='cn1');
       const mentor=people.find(x=>x.id===p.mentor_id&&x.branch_id==='cn1');
       const template=templates.find(x=>x.id===p.template_id);
-      if(actor!=='manager'||p.branch_id!=='cn1'||!hire||!mentor||hire.id===mentor.id||!template||!p.review_on||p.review_on<localDate()||cases.some(c=>c.hire_id===hire.id&&c.state!=='DECIDED')) invalid();
+      if(actor!=='manager'||p.branch_id!=='cn1'||!hire||!mentor||hire.id===mentor.id||!template||!p.review_on||p.review_on<localDate()||p.review_on>localDate(365)||cases.some(c=>c.hire_id===hire.id&&c.state!=='DECIDED')) invalid();
       const id='trial-'+String(cases.length+1);
       cases.push({id,branch_id:'cn1',hire_id:hire.id,hire_name:hire.name,mentor_id:mentor.id,mentor_name:mentor.name,review_on:p.review_on,state:'ACTIVE',tasks:template.tasks.map(t=>({...t,state:'TODO'}))});
       log(id,actor,op);return {case_id:id};
