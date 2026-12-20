@@ -20,7 +20,7 @@ const stock=()=>'<h2>Tồn tại '+e(siteName(site))+'</h2><p class="muted">Ch�
 function transfers(){
  const relevant=data.transfers.filter(t=>site==='CENTRAL'||t.branch===site);
  return '<h2>Chuyển kho</h2><p class="muted">Kho tổng xuất trước. Chi nhánh kiểm nhận riêng số tốt và số hư; hệ thống tự tính số thiếu.</p>'+
- (site==='CENTRAL'&&data.role==='OWNER'?form('DISPATCH_TRANSFER','Xuất từ kho tổng','<label>Kho nhận<select name="branch" required>'+data.sites.filter(s=>s.code!=='CENTRAL').map(s=>opt(s.code,s.name)).join('')+'</select></label>'+catalogInputs(),'Xuất hàng'):'')+
+ (site==='CENTRAL'&&data.role==='OWNER'?form('DISPATCH_TRANSFER','Xuất từ kho tổng','<label>Kho nhận<select name="branch" aria-label="Kho nhận" required>'+data.sites.filter(s=>s.code!=='CENTRAL').map(s=>opt(s.code,s.name)).join('')+'</select></label>'+catalogInputs(),'Xuất hàng'):'')+
  (relevant.length?relevant.map(t=>{
   const info=list(t.lines,l=>goods(l.sku,l.qty)+(t.state==='RECEIVED'?' · tốt '+qty(l.good)+' · hư '+qty(l.damaged)+' · thiếu '+qty(l.missing):''));
   return box(e(t.id)+' · '+e(siteName(t.branch)),'<span class="badge '+(t.state==='RECEIVED'?'good':'warn')+'">'+(t.state==='RECEIVED'?'Đã nhận':'Đang giao')+'</span>'+info+
@@ -35,14 +35,14 @@ function counts(){
 }
 function recipes(){
  return '<h2>Định lượng mẫu</h2><p class="muted">Số minh họa, không phải công thức của quán. Định lượng tính trên một ly hoặc một phần topping, cùng đơn vị với kho.</p>'+
- (data.role==='OWNER'?form('SET_RECIPE','Sửa một định lượng','<div class="fields"><label>Loại<select name="kind"><option value="SIZE">Size món</option><option value="TOPPING">Topping</option></select></label><label>Mã món / topping<input name="code" required maxlength="30" value="NUOC-MAU"></label><label>Size (bỏ trống nếu topping)<input name="size" maxlength="12" value="M"></label></div>'+catalogInputs(),'Lưu định lượng mẫu'):'')+
+ (data.role==='OWNER'?form('SET_RECIPE','Sửa một định lượng','<div class="fields"><label>Loại<select name="kind" aria-label="Loại định lượng"><option value="SIZE">Size món</option><option value="TOPPING">Topping</option></select></label><label>Mã món / topping<input name="code" required maxlength="30" value="NUOC-MAU"></label><label>Size (bỏ trống nếu topping)<input name="size" maxlength="12" value="M"></label></div>'+catalogInputs(),'Lưu định lượng mẫu'):'')+
  data.recipes.map(r=>box(e(r.code+(r.size?' · '+r.size:'')),list(r.lines,l=>goods(l.sku,l.qty)))).join('');
 }
 function sales(){
  const names={CONFIRMED:'Chờ pha · đã trừ tồn',PREPARED:'Đã pha',RESTORED:'Hủy trước pha · đã hoàn tồn',WASTE:'Hủy sau pha · hao hụt'};
  if(site==='CENTRAL')return '<h2>Thử trừ tồn từ đơn</h2>'+empty('Chọn một chi nhánh để thử đơn; kho tổng không dùng cho bán hàng.');
  return '<h2>Thử trừ tồn từ đơn</h2><p class="muted">Xác nhận chuyển pha mới trừ tồn. Gửi lại cùng mã đơn không trừ lần hai. Đây không phải quầy bán thật.</p>'+
- form('DEMO_CONFIRM_SALE','Đơn nước mẫu','<div class="fields"><label>Mã đơn mẫu<input name="order" value="DEMO-01" required maxlength="30"></label><label>Size<select name="size"><option value="M">M</option><option value="L">L</option></select></label>'+number('cups','Số ly mẫu',1)+number('topping','Phần trân châu mỗi ly',1,true)+'</div>','Xác nhận chuyển pha')+
+ form('DEMO_CONFIRM_SALE','Đơn nước mẫu','<div class="fields"><label>Mã đơn mẫu<input name="order" value="DEMO-01" required maxlength="30"></label><label>Size<select name="size" aria-label="Size"><option value="M">M</option><option value="L">L</option></select></label>'+number('cups','Số ly mẫu',1)+number('topping','Phần trân châu mỗi ly',1,true)+'</div>','Xác nhận chuyển pha')+
  data.sales.filter(s=>s.site===site).map(s=>box(e(s.reference),' <span class="badge">'+e(names[s.status])+'</span>'+list(s.lines,l=>goods(l.sku,l.qty))+
  (['CONFIRMED','PREPARED'].includes(s.status)?'<div class="actions">'+(s.status==='CONFIRMED'?'<button type="button" data-pos="DEMO_PREPARE" data-reference="'+e(s.reference)+'">Báo đã pha</button>':'')+'<button type="button" data-pos="DEMO_CANCEL" data-reference="'+e(s.reference)+'">Hủy đơn mẫu</button></div>':''))).join('');
 }

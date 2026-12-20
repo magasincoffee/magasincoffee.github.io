@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { createServer } = require('node:http');
-const { readFile } = require('node:fs/promises');
+const { readFile, mkdir } = require('node:fs/promises');
 const { join } = require('node:path');
 const files = new Map([['/','index.html'],['/ui.mjs','ui.mjs'],['/ui.css','ui.css'],['/demo.mjs','demo.mjs']]);
 (async()=>{
@@ -15,7 +15,8 @@ const files = new Map([['/','index.html'],['/ui.mjs','ui.mjs'],['/ui.css','ui.cs
   await ctx.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
   const p=await ctx.newPage();p.on('pageerror',err=>console.error(err));await p.goto(origin);
   const button=name=>p.getByRole('button',{name,exact:true});
-  const settle=async value=>await p.waitForFunction(v=>document.querySelector('#notice')?.textContent===v,value);
+  const msg=()=>p.getByRole('status');
+  const settle=async value=>await msg().getByText(value,{exact:true}).waitFor();
   const text=value=>p.getByText(value,{exact:true});
   const ingredient=(name)=>p.getByLabel(name,{exact:true});
   const layout=async()=>assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
@@ -28,6 +29,7 @@ const files = new Map([['/','index.html'],['/ui.mjs','ui.mjs'],['/ui.css','ui.cs
   await p.getByLabel('Vai trò thử').selectOption('CN2');await button('Chuyển kho').click();
   assert.equal(await p.getByText('PX-001',{exact:false}).count(),0);
   await p.getByLabel('Vai trò thử').selectOption('CN1');await button('Chuyển kho').click();
+  if(width===360 && process.env.WAREHOUSE_QA_IMAGES){await mkdir(process.env.WAREHOUSE_QA_IMAGES,{recursive:true});await p.screenshot({path:join(process.env.WAREHOUSE_QA_IMAGES,'nhan-hang-360.png'),fullPage:true});}
   await ingredient('Tốt · Sữa (mẫu)').fill('500');await ingredient('Hư · Sữa (mẫu)').fill('50');await ingredient('Tốt · Trân châu (mẫu)').fill('150');await ingredient('Hư · Trân châu (mẫu)').fill('20');
   await button('Xác nhận nhận hàng').click();await settle('Đã ghi nhận số tốt, hư và thiếu.');await p.getByText('tốt 500 · hư 50 · thiếu 50',{exact:false}).waitFor();
   await button('Thử đơn').click();await button('Xác nhận chuyển pha').click();await settle('Đã trừ tồn cho đơn chuyển pha.');
@@ -39,6 +41,7 @@ const files = new Map([['/','index.html'],['/ui.mjs','ui.mjs'],['/ui.css','ui.cs
   await button('Kiểm tồn').click();await ingredient('Sữa (mẫu) · ml').fill('290');await button('Lưu kiểm tồn').click();await settle('Đã lưu số đếm, chưa điều chỉnh tồn.');
   await text('Sữa (mẫu) · Sổ 300 · Đếm 290 · Lệch -10 ml').waitFor();await layout();
   await p.getByLabel('Vai trò thử').selectOption('OWNER');assert.equal(await p.getByLabel('Kho đang xem').locator('option').count(),5);
+  if(width===1280 && process.env.WAREHOUSE_QA_IMAGES){await button('Kiểm tồn').click();await p.screenshot({path:join(process.env.WAREHOUSE_QA_IMAGES,'chu-kiem-ton-1280.png'),fullPage:true});}
   await ctx.close();
  }
  console.log('Warehouse browser: receiving, role scope, idempotent sale, both cancellation paths and variance on mobile and desktop passed.');
