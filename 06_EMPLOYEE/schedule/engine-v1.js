@@ -51,7 +51,7 @@ function ensureShell(d){
   panel.innerHTML=
     '<div class="schedule-hero"><div><h2>Lịch làm chính thức</h2><p>Chỉ hiển thị ca đã được phát hành và hiện đang thuộc về bạn.</p></div><span class="schedule-official">✓ Lịch chính thức</span></div>'+
     '<div class="schedule-context"><div class="schedule-context-card"><strong>Hôm nay</strong><span id="employeeScheduleToday">—</span></div><div class="schedule-context-card"><strong>Nguồn lịch</strong><span>Lịch chính thức · chỉ ca đã phát hành của tài khoản hiện tại</span></div></div>'+
-    '<div class="schedule-week-nav" data-schedule-week-nav="1"><button type="button" data-schedule-week="prev">← Trước</button><button type="button" data-schedule-week="today">Tuần này</button><button type="button" data-schedule-week="next">Tuần sau →</button></div>'+
+    '<div class="schedule-week-nav" data-schedule-week-nav="1"><button type="button" data-schedule-week="prev">← Trước</button><button type="button" data-schedule-week="today">Tuần này</button><button type="button" data-schedule-week="next">Tuần sau →</button><button type="button" data-schedule-open-requests>Yêu cầu đổi / cho ca</button></div>'+
     '<div class="schedule-statusline"><span class="pill">Đang tải…</span></div>'+
     '<div class="schedule-notice" role="status" aria-live="polite"></div>'+
     '<div class="days" aria-live="polite"></div>'+
@@ -228,6 +228,7 @@ function bind(d){
       state.notice=null;void refresh();return;
     }
     if(e.target.closest?.('[data-schedule-retry]')){void refresh();return}
+    if(e.target.closest?.('[data-schedule-open-requests]')){d.defaultView?.showView?.('swap');return}
     if(e.target.closest?.('[data-schedule-availability]')){openAvailability();return}
     const actionButton=e.target.closest?.('[data-schedule-action]');
     if(actionButton){
