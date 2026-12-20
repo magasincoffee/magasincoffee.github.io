@@ -61,7 +61,7 @@ const type={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs'
     if(u.origin!==origin){
       assert.equal(u.hostname,'cdn.jsdelivr.net');return route.fulfill({body:'',contentType:'text/javascript'});
     }
-    if(u.pathname==='/menu-shell-fixture/')return route.fulfill({contentType:'text/html',body:`<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/02_CORE/ui/magasin-ui-v2-shell.css"><script src="/02_CORE/shared/shared-core-v1.js"></script><script defer src="/02_CORE/ui/magasin-ui-v2-shell.js"></script></head><body data-magasin-shell-role="${mode==='owner'?'owner':'manager'}" data-magasin-shell-mode="standalone"><main id="overview"><h1>Tổng quan thử</h1></main></body></html>`});
+    if(u.pathname==='/menu-shell-fixture/')return route.fulfill({contentType:'text/html',body:`<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/02_CORE/ui/magasin-ui-v2-shell.css"><script src="/02_CORE/shared/shared-core-v1.js"></script><script defer src="/02_CORE/ui/magasin-ui-v2-shell.js"></script></head><body data-coffee-menu-host data-magasin-shell-role="${mode==='owner'?'owner':'manager'}" data-magasin-shell-mode="standalone"><main id="overview"><h1>Tổng quan thử</h1></main></body></html>`});
     if(u.pathname==='/06_EMPLOYEE/runtime/employee-runtime-v1.html')return route.fulfill({body:'<!doctype html><title>Hồ sơ nhân viên thử</title><h1>Hôm nay</h1>',contentType:'text/html'});
     if(u.pathname==='/02_CORE/shared/shared-core-v1.js')return route.fulfill({body:fixture(mode),contentType:'text/javascript'});
     return route.continue();

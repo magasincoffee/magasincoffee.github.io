@@ -518,10 +518,12 @@
       closeDrawer,
       mountStoreSwitcher
     });
-    const menuEntry = document.createElement('script');
-    menuEntry.type = 'module';
-    menuEntry.src = '/02_CORE/pos/coffee-menu-in-shell.mjs?v=1';
-    document.body.appendChild(menuEntry);
+    if (document.body.hasAttribute('data-coffee-menu-host') || config.mode === 'legacy-manager') {
+      const menuEntry = document.createElement('script');
+      menuEntry.type = 'module';
+      menuEntry.src = '/02_CORE/pos/coffee-menu-in-shell.mjs?v=1';
+      document.body.appendChild(menuEntry);
+    }
     if (config.role === 'MANAGER') {
       const script = document.createElement('script');
       script.src = '/02_CORE/ui/manager-module-router-v1.js?v=20261022-manager-spa-p02';
