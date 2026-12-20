@@ -11,7 +11,39 @@ const fixture=(mode)=>`
   window.MAGASIN_CORE={roles:{hasRole:(p,allowed)=>allowed.includes(p.role)},supabase:{
    requireActive:async()=>{if(${JSON.stringify(mode)}==='signedout') throw Error('not signed in'); return {id:${JSON.stringify(actor)},role:${JSON.stringify(mode==='owner'?'OWNER':mode.startsWith('manager')?'STORE_MANAGER':'STAFF')},status:'ACTIVE'};},
    get:()=>({auth:{getUser:async()=>({data:{user:{id:${JSON.stringify(actor)}}}})},rpc:async(name,args)=>{
-    if(name==='coffee_pos_my_access_v1') return {data:[{actor_id:${JSON.stringify(actor)},branch_id:${JSON.stringify(branch)},branch_name:'CN thử',permissions:${JSON.stringify(mode==="prepare"?["PREPARE"]:(mode==="manager"||mode==="owner")?["CLOSE_SHIFT","MANAGE_MENU"]:mode==="manager-seller"?["SELL","MANAGE_MENU"]:["SELL"])} },...(${JSON.stringify(mode==="multi")}? [{actor_id:${JSON.stringify(actor)},branch_id:"20000000-0000-0000-0000-000000000002",branch_name:"CN thứ hai",permissions:["SELL"]}]:[])]};
+    if(name==='coffee_pos_my_access_v1') return {data:[{actor_id:${JSON.stringify(actor)},branch_id:${JSON.stringify(branch)},branch_name:'CN thử',permissions:${JSON.stringify(mode==="prepare"?["PREPARE"]:(mode==="manager"||mode==="owner")?["CLOSE_SHIFT","MANAGE_MENU"]:["manager-seller","manager-modern"].includes(mode)?["SELL","MANAGE_MENU"]:["SELL"])} },...(${JSON.stringify(mode==="multi")}? [{actor_id:${JSON.stringify(actor)},branch_id:"20000000-0000-0000-0000-000000000002",branch_name:"CN thứ hai",permissions:["SELL"]}]:[])]};
+    if(name==='coffee_pos_menu_components_v1'){
+      const mode=${JSON.stringify(mode)};
+      if(mode==='manager-read-failure')return {error:{code:'P0001',message:'test transient error'}};
+      if(mode!=='manager-modern')return {error:{code:'PGRST202'}};
+      const cid='40000000-0000-0000-0000-000000000001';
+      const catalog=JSON.parse(sessionStorage.getItem('modern-menu')||'null')||{categories:[{id:cid,name:'Trà sữa',active:true,product_count:1,sort_order:0}],toppings:[{id:'pearl',name:'Trân châu',price:7000,available:true,product_count:1}],products:[{sku:'ts',name:'Trà sữa',category_id:cid,topping_ids:['pearl']}],variants:[{sku:'ts',size:'L',unit_price:45000,available:true}]};
+      const a=args.p_payload||{},p=catalog.products.find(x=>x.sku===a.sku);
+      window.__componentCalls??=[];window.__componentCalls.push(args);
+      if(args.p_op==='READ')return {data:catalog};
+      if(!/^[a-f0-9-]{36}$/.test(a.request_id))throw Error('bad request id');
+      if(args.p_op==='SAVE_CATEGORY'){
+        if(a.id){Object.assign(catalog.categories.find(c=>c.id===a.id),a);}
+        else catalog.categories.push({id:'40000000-0000-0000-0000-000000000002',...a,product_count:0});
+      }else if(args.p_op==='SAVE_TOPPING'){
+        const t=catalog.toppings.find(t=>t.id===a.id);
+        if(t)Object.assign(t,a);else catalog.toppings.push({...a,product_count:0});
+      }else if(args.p_op==='SET_PRODUCT_TOPPINGS')p.topping_ids=[...a.topping_ids];
+      else if(args.p_op==='UPDATE_PRODUCT_DETAILS'){p.name=a.name;p.category_id=a.category_id;}
+      else if(args.p_op==='SAVE_PRODUCT_SIZE'){
+        if(!p)catalog.products.push({sku:a.sku,name:a.name,category_id:a.category_id,topping_ids:[]});
+        catalog.variants=catalog.variants.filter(v=>v.sku!==a.sku||v.size!==a.size);
+        catalog.variants.push({sku:a.sku,size:a.size,unit_price:a.price,available:a.available});
+      }else throw Error('unexpected component operation');
+      sessionStorage.setItem('modern-menu',JSON.stringify(catalog));return {data:{saved:true}};
+    }
+    if((name==='coffee_pos_menu_manage_v1'||name==='coffee_pos_catalog_v1')&&${JSON.stringify(mode)}==='manager-modern'){
+      const q=await window.MAGASIN_CORE.supabase.get().rpc('coffee_pos_menu_components_v1',{p_op:'READ'});
+      const c=q.data;
+      const items=c.variants.map(v=>{const p=c.products.find(p=>p.sku===v.sku);return {...v,label:p.name,group_name:c.categories.find(x=>x.id===p.category_id).name,
+        toppings:c.toppings.filter(t=>t.available&&p.topping_ids.includes(t.id)).map(({id,name,price})=>({id,name,price}))};});
+      return name==='coffee_pos_menu_manage_v1'?{data:{items,shared:true}}:{data:items.filter(i=>i.available)};
+    }
     if(name==='coffee_pos_catalog_v1'&&${JSON.stringify(mode)}==='manager-seller')return {data:JSON.parse(sessionStorage.getItem('test-menu')||'[]').map(r=>({...r,toppings:[]}))};
     if(name==='coffee_pos_catalog_v1')return {data:[{sku:'ts',label:'Trà sữa',size:'L',unit_price:45000,available:true,toppings:[{id:'pearl',name:'Trân châu',price:7000},...Array.from({length:10},(_,i)=>({id:'extra-'+i,name:'Topping '+i,price:5000}))]},...[["1L",55000],["M",39000]].map(([size,unit_price])=>({sku:'ts',label:'Trà sữa',size,unit_price,available:true,toppings:[{id:'pearl',name:'Trân châu',price:7000}]}))]};
     if(name==='coffee_pos_checkout_cash_v1'){window.__requests.push(args);if(window.__requests.length===1)throw Error('simulated lost response');return {data:{id:'TEST-001',branch:${JSON.stringify(branch)},total:52000,received:60000,change:8000,created_at:'2026-12-20T03:00:00Z',items:[{qty:1,name:'Trà sữa',size:'L',amount:52000,toppings:[{name:'Trân châu'}],note:'Ít đá'}]}};}
@@ -249,6 +281,65 @@ const type={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs'
   await editor.page.getByRole('button',{name:'Size 1 lít · 55.000 đ',exact:true}).click();
   assert.equal(await editor.page.locator('#selected-total').textContent(),'55.000 đ');
   await editor.ctx.close();
+  const modern=await make('manager-modern',360,'/pos/cai-menu/');
+  const page=modern.page;
+  const tab=key=>page.getByRole('tab',{name:key,exact:true});
+  await tab('Món').waitFor();
+  assert.equal(await page.locator('#menu-delegation').isVisible(),false);
+  assert.equal(await page.getByText('1 topping liên kết',{exact:true}).isVisible(),true);
+  await tab('Món').press('ArrowRight');
+  assert.equal(await tab('Danh mục món').getAttribute('aria-selected'),'true');
+  await page.getByRole('button',{name:'Thêm danh mục'}).click();
+  await page.getByLabel('Tên danh mục').fill('Trà trái cây');
+  await page.getByRole('button',{name:'Lưu danh mục'}).click();
+  await page.getByRole('heading',{name:'Trà trái cây'}).waitFor();
+  await tab('Topping').click();
+  await page.getByRole('button',{name:'Thêm topping'}).click();
+  await page.getByLabel('Tên topping').fill('Thạch dừa');
+  await page.getByLabel('Giá mỗi phần (đ)').fill('5000');
+  await page.getByRole('button',{name:'Lưu topping'}).click();
+  await page.getByRole('heading',{name:'Thạch dừa'}).waitFor();
+  await tab('Món').click();
+  await page.getByRole('button',{name:'Sửa món Trà sữa',exact:true}).click();
+  await page.getByLabel('Tên món').fill('Trà sữa dừa');
+  await page.getByLabel('Danh mục món',{exact:true}).selectOption({label:'Trà trái cây'});
+  await page.getByRole('button',{name:'Lưu thông tin món'}).click();
+  await page.getByRole('heading',{name:'Trà sữa dừa'}).waitFor();
+  await page.getByRole('button',{name:'Thêm size',exact:true}).click();
+  assert.equal(await page.getByLabel('Tên món').isVisible(),false);
+  await page.getByLabel('Size',{exact:true}).fill('M');
+  await page.getByLabel('Giá (đ)').fill('39000');
+  await page.getByRole('button',{name:'Lưu món',exact:true}).click();
+  await page.getByText('39.000 đ · Đang bán').waitFor();
+  await page.getByRole('button',{name:'Liên kết topping cho Trà sữa dừa'}).click();
+  assert.equal(await page.getByRole('checkbox',{name:/Trân châu/}).isChecked(),true);
+  await page.getByRole('checkbox',{name:/Trân châu/}).uncheck();
+  await page.getByRole('checkbox',{name:/Thạch dừa/}).check();
+  await page.getByRole('button',{name:'Lưu liên kết'}).click();
+  await page.getByText('Đã lưu thay đổi menu.',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Thêm món',exact:true}).click();
+  await page.getByLabel('Mã món').fill('tra-xanh');
+  await page.getByLabel('Tên món').fill('Trà xanh thử');
+  await page.getByLabel('Danh mục món',{exact:true}).selectOption({label:'Trà trái cây'});
+  await page.getByLabel('Size',{exact:true}).fill('L');
+  await page.getByLabel('Giá (đ)').fill('25000');
+  await page.getByRole('button',{name:'Lưu món',exact:true}).click();
+  await page.getByRole('heading',{name:'Trà xanh thử'}).waitFor();
+  const payloads=await page.evaluate(()=>window.__componentCalls.filter(x=>x.p_op==='SAVE_PRODUCT_SIZE').map(x=>x.p_payload));
+  assert.equal(payloads[0].name,undefined);
+  assert.equal(payloads[0].category_id,undefined);
+  assert.equal(payloads[1].category_id,'40000000-0000-0000-0000-000000000002');
+  await page.goto(origin+'/pos/');
+  await page.getByRole('button',{name:/Trà sữa dừa/}).click();
+  await page.locator('#topping-title').click();
+  await page.getByRole('button',{name:'Thêm Thạch dừa',exact:true}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'Thêm Trân châu',exact:true}).count(),0);
+  for(const size of ['M','L']) {
+    await page.getByRole('button',{name:new RegExp('Size '+size+' ·')}).click();
+    if (!await page.locator('#topping-list').isVisible()) await page.locator('#topping-title').click();
+    assert.equal(await page.getByRole('button',{name:'Thêm Thạch dừa',exact:true}).count(),1);
+  }
+  await modern.ctx.close();
   const cashierMenu=await make('cashier',360,'/pos/cai-menu/');
   await cashierMenu.page.getByText('Tài khoản chưa có quyền sửa menu.').waitFor();
   await cashierMenu.ctx.close();

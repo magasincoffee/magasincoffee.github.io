@@ -3,29 +3,43 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>Cài menu | MAGASIN Coffee</title>
 <link rel="stylesheet" href="../pos.css">
-<link rel="stylesheet" href="./sizes.css?v=1">
+<link rel="stylesheet" href="./sizes.css?v=2">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
 <script src="/02_CORE/shared/shared-core-v1.js?v=20261003-sched-ui-009" defer></script>
 <script>if(window!==window.top && new URLSearchParams(location.search).get('embedded')==='1')document.documentElement.dataset.embeddedMenu='true';</script>
 <style>html[data-embedded-menu] body>header{display:none}html[data-embedded-menu] #login-embedded:not([hidden]){display:inline-block}</style>
-<script src="./app.mjs?v=4" type="module"></script></head>
+<script src="./app.mjs?v=5" type="module"></script></head>
 <body><header><strong>MAGASIN Coffee</strong><nav aria-label="Điều hướng"><a href="/pos/">Bán hàng</a>
 <a href="/manager/" id="home-link">Quản lý</a><a href="/03_PLATFORM/01_AUTH/" id="login" hidden>Đăng nhập</a></nav></header>
 <main><div class="top"><h1>Cài menu</h1><span class="pill" id="menu-scope">Danh mục WebApp · Không đổi Sapo</span></div>
 <a id="login-embedded" href="/03_PLATFORM/01_AUTH/" target="_top" hidden>Đăng nhập lại</a>
 <p id="notice" role="status" aria-live="polite">Đang kiểm tra quyền sửa menu…</p>
-<section id="manage" hidden><div class="actions"><label id="menu-branch-label">Chi nhánh <select id="branch"></select></label>
+<section id="manage" hidden><div class="actions"><label id="menu-branch-label">Chi nhánh <select id="branch"></select></label></div>
+<div id="menu-tabs" role="tablist" aria-label="Các phần cài menu" hidden>
+<button type="button" id="tab-items" role="tab" aria-controls="panel-items" aria-selected="true">Món</button>
+<button type="button" id="tab-categories" role="tab" aria-controls="panel-categories" aria-selected="false" tabindex="-1">Danh mục món</button>
+<button type="button" id="tab-toppings" role="tab" aria-controls="panel-toppings" aria-selected="false" tabindex="-1">Topping</button>
+</div>
+<section id="panel-items"><div class="actions">
 <button type="button" id="new-item">Thêm món</button></div>
 <input type="search" id="menu-search" aria-label="Tìm món" placeholder="Tìm theo tên hoặc mã món"><div id="items" class="prep-grid"></div></section>
+<section id="panel-categories" role="tabpanel" aria-labelledby="tab-categories" hidden><div class="actions"><button type="button" id="new-category">Thêm danh mục</button></div><p>Danh mục dùng để nhóm món trên màn hình Bán hàng.</p><div id="category-list" class="menu-settings-list"></div></section>
+<section id="panel-toppings" role="tabpanel" aria-labelledby="tab-toppings" hidden><div class="actions"><button type="button" id="new-topping">Thêm topping</button></div><p>Chỉnh topping tại đây, rồi liên kết topping trong từng món.</p><div id="topping-list" class="menu-settings-list"></div></section></section>
 <details id="menu-delegation" hidden><summary>Quyền sửa menu của quản lý</summary><p>Chỉ cấp quyền sửa menu chung; không cấp quyền thu tiền hay chốt ca.</p><div id="menu-managers"></div><p id="menu-permission-status" role="status" aria-live="polite"></p></details>
 <dialog id="edit"><form id="edit-form"><h2 id="editor-title">Thêm món</h2>
 <label>Mã món <input id="sku" maxlength="48" pattern="[a-zA-Z0-9_\-]{1,48}" required></label>
-<label>Tên món <input id="name" maxlength="100" required></label>
-<label>Nhóm món <input id="group" maxlength="45" required></label>
+<label id="product-name-label">Tên món <input id="name" maxlength="100" required></label>
+<label id="legacy-group-label">Nhóm món <input id="group" maxlength="45" required></label>
+<label id="category-select-label" hidden>Danh mục món <select id="category-select" disabled></select></label>
 <label>Size <input id="size" maxlength="24" pattern="[a-zA-Z0-9_\-]{1,24}" required></label>
 <label>Giá (đ) <input id="price" inputmode="numeric" pattern="[0-9]+" required></label>
 <label><input type="checkbox" id="available" checked> Có bán</label>
 <label>Ảnh món <input type="file" id="image-file" accept="image/jpeg,image/png,image/webp"></label><img id="image-preview" alt="Xem trước ảnh món" hidden><small id="image-hint" role="status"></small>
 <div class="actions"><button type="button" id="cancel">Đóng</button><button type="submit" id="save">Lưu món</button></div>
+</form></dialog>
+<dialog id="component-edit" aria-labelledby="component-title"><form id="component-form">
+<h2 id="component-title"></h2><div id="component-fields"></div>
+<p id="component-status" role="status" aria-live="polite"></p>
+<div class="actions"><button type="button" id="component-cancel">Đóng</button><button type="submit" id="component-save">Lưu</button></div>
 </form></dialog>
 </main></body></html>
