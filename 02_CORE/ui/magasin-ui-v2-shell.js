@@ -15,7 +15,6 @@
     primary: Object.freeze([
       ['dashboard', '⌂', 'Tổng quan'],
       ['staff', '◎', 'Nhân viên'],
-      ['coffee-menu', '☷', 'Cài menu'],
       ['payroll-self-check', '₫', 'Công / Lương (xem)']
     ]),
     groups: Object.freeze([
@@ -40,7 +39,6 @@
       ['workforce', '▦', 'Nhân sự', '/owner/scheduling/'],
       ['availability', '▤', 'Đăng ký lịch làm việc', '/owner/scheduling/?view=availability'],
       ['procurement', '□', 'Mua hàng', '/nhap-hang/'],
-      ['coffee-menu', '☷', 'Cài menu', '/pos/cai-menu/'],
       ['access', '⌘', 'Phân quyền', '/04_OWNER/Access/']
     ]),
     secondary: Object.freeze([]),
@@ -322,6 +320,7 @@
         '</div>' +
         '<nav class="m-shell-v2-nav">' +
           buildNavGroup('Chính', nav.primary) +
+          buildNavGroup('', [['coffee-menu', '☷', 'Cài menu', '/pos/cai-menu/']]) +
           (config.role === 'MANAGER' ? nav.groups.map(buildManagerDisclosure).join('') : '') +
         '</nav>' +
         '<div class="m-shell-v2-sidebar__footer">' +

@@ -228,7 +228,7 @@ const type={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs'
   });
   await editor.page.locator('#image-file').setInputFiles({name:'photo-test.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
   await editor.page.getByAltText('Xem trước ảnh món').waitFor();
-  await editor.page.getByRole('button',{name:'Lưu món thử'}).click();
+  await editor.page.getByRole('button',{name:'Lưu món'}).click();
   await editor.page.getByText('45.000 đ · Đang bán').waitFor();
   assert.equal(await editor.page.evaluate(()=>typeof window.__menuPhoto==='string'&&window.__menuPhoto.startsWith('/9j/')),true);
   for(const [name,price] of [['M','39000'],['1L','55000']]){
@@ -236,14 +236,14 @@ const type={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs'
     assert.equal(await editor.page.getByLabel('Mã món').inputValue(),'tra-sua');
     await editor.page.getByLabel('Size',{exact:true}).fill(name);
     await editor.page.getByLabel('Giá (đ)').fill(price);
-    await editor.page.getByRole('button',{name:'Lưu món thử'}).click();
+    await editor.page.getByRole('button',{name:'Lưu món'}).click();
     await editor.page.getByText(Number(price).toLocaleString('vi-VN')+' đ · Đang bán',{exact:true}).waitFor();
   }
   assert.equal(await editor.page.locator('#items article').count(),1);
   assert.equal(await editor.page.locator('.menu-sizes li').count(),3);
   await editor.page.getByRole('button',{name:'Sửa size L của Trà sữa thử',exact:true}).click();
   await editor.page.getByLabel('Có bán').uncheck();
-  await editor.page.getByRole('button',{name:'Lưu món thử'}).click();
+  await editor.page.getByRole('button',{name:'Lưu món'}).click();
   await editor.page.getByText('45.000 đ · Đã ẩn').waitFor();
   await editor.page.goto(origin+'/pos/');
   await editor.page.getByRole('button',{name:/Trà sữa thử/}).click();
@@ -252,7 +252,7 @@ const type={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs'
   assert.equal(await editor.page.locator('#selected-total').textContent(),'55.000 đ');
   await editor.ctx.close();
   const cashierMenu=await make('cashier',360,'/pos/cai-menu/');
-  await cashierMenu.page.getByText('Tài khoản chưa có quyền sửa menu thử.').waitFor();
+  await cashierMenu.page.getByText('Tài khoản chưa có quyền sửa menu.').waitFor();
   await cashierMenu.ctx.close();
   console.log('PASS: native POS mobile and desktop, cash retry, prep denied, signed-out blocked, employee entry and exit');
  }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
