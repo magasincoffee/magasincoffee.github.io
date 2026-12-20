@@ -128,6 +128,7 @@ function updateItemTotal(){
   const sum=v ? v.unit_price+v.toppings.reduce((n,t)=>n+t.price*(toppingParts.get(t.id)||0),0) : 0;
   $('selected-total').textContent=money(sum*(Number.isInteger(qty)&&qty>=1&&qty<=99?qty:0));
   const all=[...toppingParts.values()].reduce((n,x)=>n+x,0);
+  $('topping-summary').textContent=all?all+' phần/ly':'Thêm topping';
   for(const row of $('topping-list').querySelectorAll('.topping-row')){
     const p=toppingParts.get(row.dataset.id)||0;
     row.querySelector('output').value=String(p);
@@ -140,7 +141,8 @@ function showVariant(){
   const allowed=new Set(choices.map(t=>t.id));
   for(const id of toppingParts.keys())if(!allowed.has(id))toppingParts.delete(id);
   $('topping-list').replaceChildren();
-  if(!choices.length)$('topping-list').append(el('p','Món này không có topping.'));
+  $('extras').hidden=!choices.length;
+  if(!choices.length)$('extras').open=false;
   for(const t of choices){
     const row=el('div','');row.className='topping-row';row.dataset.id=t.id;
     const name=el('div','');name.className='topping-label';name.append(el('strong',t.name),el('small','+'+money(t.price)+'/phần'));
@@ -180,6 +182,7 @@ function openCart(focusPayment){
 }
 function openProduct(g){
   if(pending||busy||!branch)return;
+  $('extras').open=false;
   current=g;toppingParts=new Map();$('pick-name').textContent=g.label;$('note').value='';$('quantity').value='1';
   const available=g.variants.filter(v=>v.available);
   const originalDefault=available[0]?.size;
