@@ -6,24 +6,32 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Bán hàng thử | MAGASIN Coffee</title>
 <link rel="stylesheet" href="./pos.css">
+<link rel="stylesheet" href="./counter-layout.css?v=1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
 <script src="/02_CORE/shared/shared-core-v1.js?v=20261003-sched-ui-009" defer></script>
 <script src="./app.mjs" type="module"></script>
 </head>
-<body>
-<header><strong>MAGASIN Coffee</strong><nav aria-label="Điều hướng"><a href="/pos/cai-menu/" id="menu-link" hidden>Cài menu</a><a href="/pos/chot-ca/" id="shift-link" hidden>Chốt ca</a><a href="/pos/pha-che/" id="prep-link" hidden>Pha chế</a><a href="/employee/#dashboard">Nhân viên</a><a href="/03_PLATFORM/01_AUTH/" id="login" hidden>Đăng nhập</a></nav></header>
+<body class="counter-page">
+<header><strong>MAGASIN Coffee</strong><nav aria-label="Điều hướng"><a href="/pos/" aria-current="page">Bán hàng</a><a href="/employee/#dashboard">Nhân viên</a><details id="more-nav" hidden><summary>Thao tác</summary><div class="nav-options"><a href="/pos/cai-menu/" id="menu-link" hidden>Cài menu</a><a href="/pos/chot-ca/" id="shift-link" hidden>Chốt ca</a><a href="/pos/pha-che/" id="prep-link" hidden>Pha chế</a></div></details><a href="/03_PLATFORM/01_AUTH/" id="login" hidden>Đăng nhập</a></nav></header>
 <main>
   <div class="top"><h1>Bán hàng</h1><span class="pill">Bản thử · Không thu tiền thật</span></div>
   <p id="notice" role="status" aria-live="polite">Đang kiểm tra quyền bán hàng…</p>
   <section id="sale" hidden>
-    <label>Chi nhánh <select id="branch"></select></label>
+    <div class="branch-control"><label for="branch">Chi nhánh</label><select id="branch"></select></div>
     <div class="layout">
-      <section><h2>Chọn món</h2><label for="search">Tên món</label><input type="search" id="search" placeholder="Tìm món…" autocomplete="off"><label>Nhóm món <select id="category"><option value="">Tất cả nhóm</option></select></label><div id="products" class="products"></div></section>
-      <section class="cart"><h2>Giỏ hàng</h2><ul id="cart"></ul><p><strong id="total">0 đ</strong></p>
+      <section class="counter-catalog" aria-label="Chọn món">
+        <label class="visually-hidden" for="search">Tên món</label><input type="search" id="search" placeholder="Tìm món…" autocomplete="off">
+        <div class="menu-layout">
+          <nav id="categories" class="category-rail" aria-label="Nhóm món"></nav>
+          <div class="tile-column"><h2 id="menu-heading">Tất cả món</h2><div id="products" class="products"></div></div>
+        </div>
+      </section>
+      <section id="cart-panel" class="cart" tabindex="-1"><h2>Giỏ hàng</h2><ul id="cart"></ul>
         <form id="checkout"><label for="cash">Tiền khách đưa (thử)</label><input id="cash" inputmode="numeric" pattern="[0-9]+" required>
           <button id="pay" type="submit" disabled>Lưu đơn tiền mặt thử</button>
         </form><section id="receipt" hidden aria-live="polite"></section></section>
     </div>
+    <aside class="counter-dock" aria-label="Tổng tiền và thanh toán"><div class="dock-content"><div class="dock-totals"><strong id="total">0 đ</strong><span id="item-count">0 món</span></div><button type="button" class="dock-secondary" id="open-cart">Xem giỏ</button><button type="button" id="open-payment" disabled>Thanh toán thử</button></div></aside>
   </section>
   <dialog id="pick"><form id="configure"><h2 id="pick-name"></h2><label>Size <select id="size"></select></label><fieldset id="extras"><legend>Topping</legend></fieldset>
     <label>Ghi chú <input id="note" maxlength="120" placeholder="Ít đá, ít đường…"></label>

@@ -68,10 +68,26 @@ const type={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs'
   for(const width of [360,1280]){
    const {ctx,page}=await make('cashier',width);
    await page.locator('#products img:not([hidden])').first().waitFor();
-   await page.getByRole('button',{name:/Trà sữa/}).click();
+   const category=page.getByRole('navigation',{name:'Nhóm món'});
+   await category.getByRole('button',{name:'Khác'}).click();
+   assert.equal(await category.getByRole('button',{name:'Khác'}).getAttribute('aria-pressed'),'true');
+   const tile=page.getByRole('button',{name:/Trà sữa/});
+   const geometry=await page.evaluate(()=>{
+     const rail=document.querySelector('.category-rail').getBoundingClientRect();
+     const tiles=document.querySelector('#products').getBoundingClientRect();
+     const thumb=document.querySelector('.product-image').getBoundingClientRect();
+     const dock=document.querySelector('.counter-dock');
+     return {left:rail.right<=tiles.left,square:Math.abs(thumb.width-thumb.height)<2,
+       cols:getComputedStyle(document.querySelector('#products')).gridTemplateColumns.split(' ').length,
+       dock:getComputedStyle(dock).position==='fixed'&&Math.abs(dock.getBoundingClientRect().bottom-innerHeight)<2};
+   });
+   assert.deepEqual(geometry,{left:true,square:true,cols:2,dock:true});
+   await tile.click();
    await page.getByRole('checkbox',{name:/Trân châu/}).check();
    await page.getByRole('button',{name:'Thêm vào giỏ'}).click();
    assert.equal(await page.locator('#total').textContent(),'52.000 đ');
+   await page.getByRole('button',{name:'Thanh toán thử',exact:true}).click();
+   assert.equal(await page.evaluate(()=>document.activeElement.id),'cash');
    await page.getByLabel(/Tiền khách đưa/).fill('60000');
    await page.getByRole('button',{name:'Lưu đơn tiền mặt thử'}).click();
    await page.getByRole('button',{name:'Kiểm tra lại đơn vừa gửi'}).click();
