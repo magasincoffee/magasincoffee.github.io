@@ -111,9 +111,9 @@ function renderShift(x,snapshot){
   const label=context.kind==='current'?'Đang trong ca':context.kind==='next'?'Ca tiếp theo':'Ca gần nhất hôm nay';
   const status=context.kind==='current'?'Đang diễn ra':context.kind==='next'?'Sắp tới':'Đã kết thúc';
   const tone=context.kind==='current'?'success':context.kind==='next'?'info':'warning';
-  const note=context.kind==='current'?'Ca chính thức đang thuộc về bạn.':context.kind==='next'?'Ca chính thức tiếp theo trong hôm nay.':'Ca chính thức hôm nay đã qua giờ kết thúc.';
+  const note=context.kind==='current'?'Bạn có thể xem ca ngay, nhưng chỉ khai giờ làm sau khi ca kết thúc.':context.kind==='next'?'Ca chính thức tiếp theo trong hôm nay.':'Ca chính thức hôm nay đã qua giờ kết thúc.';
   const cta=context.kind==='current'
-    ?actionButton('Chấm công','attendance:'+String(row.schedule_id||''),'primary','employeeDashboardAttendance')
+    ?actionButton('Xem ca và giờ công','attendance:'+String(row.schedule_id||''),'primary','employeeDashboardAttendance')
     :context.kind==='next'
       ?actionButton('Xem lịch','route:schedule','secondary')
       :actionButton('Xem giờ công','route:attendance','secondary');
@@ -151,11 +151,11 @@ function renderQueue(x,snapshot){
   }else{
     const current=shiftContext(snapshot.todayRows);
     if(current.kind==='current'&&current.row?.schedule_id){
-      actions.push({icon:'◷',title:'Chấm công ca hiện tại',detail:hm(current.row.start_time)+'–'+hm(current.row.end_time)+' · '+(current.row.store_code||current.row.store_name||'Cửa hàng'),label:'Chấm công',action:'attendance:'+String(current.row.schedule_id),variant:'primary'});
+      actions.push({icon:'◷',title:'Khai giờ sau khi hết ca',detail:hm(current.row.start_time)+'–'+hm(current.row.end_time)+' · '+(current.row.store_code||current.row.store_name||'Cửa hàng'),label:'Xem ca',action:'attendance:'+String(current.row.schedule_id),variant:'primary'});
     }else if(current.kind==='next'){
       actions.push({icon:'▦',title:'Kiểm tra ca tiếp theo',detail:hm(current.row.start_time)+'–'+hm(current.row.end_time)+' · '+(current.row.store_code||current.row.store_name||'Cửa hàng'),label:'Xem lịch',action:'route:schedule'});
     }else if(current.kind==='ended'){
-      actions.push({icon:'◷',title:'Kiểm tra giờ công hôm nay',detail:'Ca hôm nay đã qua giờ kết thúc.',label:'Xem công',action:'route:attendance'});
+      actions.push({icon:'◷',title:'Khai hoặc kiểm tra giờ làm hôm nay',detail:'Ca hôm nay đã qua giờ kết thúc.',label:'Mở giờ công',action:'route:attendance'});
     }else if(current.kind==='empty'){
       actions.push({icon:'▦',title:'Xem lịch làm trong tuần',detail:'Hôm nay chưa có ca chính thức.',label:'Xem lịch',action:'route:schedule'});
     }

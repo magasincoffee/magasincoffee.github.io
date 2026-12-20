@@ -50,7 +50,7 @@ function renderHistory(d){
   body.innerHTML=state.history.map(r=>'<tr><td data-label="Ngày">'+esc(fmt(r.work_date))+'</td><td data-label="Ca chính thức">'+esc(hm(r.planned_start))+'–'+esc(hm(r.planned_end))+'</td><td data-label="Cửa hàng">'+esc(r.store_code||r.store_name||'Cửa hàng')+'</td><td data-label="Trạng thái"><span class="employee-attendance-history-status">'+esc(statusText(r.status))+'</span></td></tr>').join('');
 }
 function intro(){
-  return '<div class="employee-people-intro"><div><div class="employee-people-eyebrow">Giờ công · Nhân viên tự khai báo</div><h2>Chấm công theo lịch làm</h2><p>Chỉ gửi giờ bắt đầu/kết thúc thực tế cho ca chính thức hiện thuộc về bạn. Giờ bạn gửi cần được quản lý xác nhận trước khi dùng để tính lương.</p></div></div>';
+  return '<div class="employee-people-intro"><div><div class="employee-people-eyebrow">Giờ công · Nhân viên tự khai báo</div><h2>Chấm công theo lịch làm</h2><p>Đây là khai giờ thủ công, không ghi nhận vị trí hay tự bấm vào/ra ca. Chỉ gửi giờ thực tế sau khi ca chính thức của bạn đã kết thúc. Quản lý xác nhận rồi giờ đó mới dùng để tính lương.</p></div></div>';
 }
 function render(){
   const d=doc(),p=panel();if(!d||!p)return;
@@ -80,7 +80,7 @@ function render(){
       '<div class="field wide"><label>Ghi chú (không bắt buộc)</label><textarea id="employeeAttendanceNote" class="m-input"'+(already||legacy?' disabled':'')+'></textarea></div></div>'+
       '<div class="attendance-status"><span>Trạng thái chấm công</span><strong>'+esc(status)+'</strong></div>'+
       '<div class="attendance-actions"><button class="m-button m-button--primary btn primary" id="employeeAttendanceSubmit" type="button"'+(already||legacy||state.submitting?' disabled':'')+'>'+(state.submitting?'Đang gửi…':'Gửi giờ làm thực tế')+'</button><span class="muted">Tuần '+esc(fmt(state.week))+'–'+esc(fmt(add(state.week,6)))+'</span></div>'+
-      '<div class="attendance-help">Hệ thống kiểm tra lại ca ngay khi bạn gửi. Nếu ca vừa được cho/đổi, lịch sẽ tự tải lại.</div>'
+      '<div class="attendance-help">Chỉ gửi được sau giờ kết thúc trên lịch. Nếu ca vừa được cho/đổi, hệ thống sẽ kiểm tra lại quyền khi bạn gửi.</div>'
       :'<div class="employee-people-state empty" data-attendance-empty="1"><strong>Không có ca được phát hành cho bạn trong tuần này.</strong><span>Nếu ca vừa được cho/đổi, hãy làm mới hoặc chuyển tuần để xem lịch hiện tại.</span></div>');
   renderHistory(d);
 }

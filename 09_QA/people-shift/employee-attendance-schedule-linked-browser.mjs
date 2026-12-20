@@ -23,7 +23,8 @@ try{
     const body=await f.locator("body").innerText();
     if(/Bắt đầu ca|Kết thúc ca|Chấm công bổ sung|Tự động chấm công/.test(body))throw new Error(body);
     if(!body.includes("Gửi giờ làm thực tế")||!body.includes("2026-09-18")||!body.includes("06:00–12:00"))throw new Error(body);
-    return "current canonical schedule shown; no realtime/manual legacy mutation controls";
+    if(!body.includes("khai giờ thủ công")||!body.includes("không ghi nhận vị trí")||!body.includes("sau giờ kết thúc trên lịch"))throw new Error(body);
+    return "current official shift, clearly marked manual and after scheduled end; no realtime controls";
   });
 
   await check("task099_submit_double_click_is_single_canonical_mutation",async()=>{
