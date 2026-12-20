@@ -50,6 +50,7 @@ if (entry && ['OWNER','MANAGER'].includes(nav?.role)) {
       if (profile.role === (nav.role === 'OWNER' ? 'OWNER' : 'STORE_MANAGER')) {
         const access = await resolveCoffeePosAccess({sb:core.supabase.get(),profile,requestedView:'menu'});
         if (access.branches.some(b => b.permissions.includes('MANAGE_MENU'))) {
+          entry.removeAttribute('style');
           entry.hidden = false;
           entry.addEventListener('click', open);
           for (const shortcut of shortcuts) { shortcut.hidden = false; shortcut.addEventListener('click', open); }
@@ -61,5 +62,6 @@ if (entry && ['OWNER','MANAGER'].includes(nav?.role)) {
         }
       }
     } catch { /* keep all entry points hidden if authorization cannot be verified */ }
+    entry.dataset.permissionChecked = 'true';
   }
 }

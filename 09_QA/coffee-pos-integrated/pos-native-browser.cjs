@@ -73,7 +73,8 @@ const type={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs'
    const entry=page.locator('[data-shell-key="coffee-menu"]');
    await entry.waitFor({state:'attached'});
    if(mode==='manager-ungranted'){
-    await page.waitForFunction(()=>document.querySelector('script[src*="coffee-menu-in-shell"]'));
+    await page.locator('[data-shell-key="coffee-menu"][data-permission-checked="true"]').waitFor({state:'attached'});
+    assert.equal(await entry.isVisible(),false);
     assert.equal(await entry.getAttribute('hidden'),'');
     assert.equal(await page.locator('iframe.magasin-coffee-menu-frame').count(),0);
    }else{

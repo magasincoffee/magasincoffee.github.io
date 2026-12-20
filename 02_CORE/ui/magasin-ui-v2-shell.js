@@ -276,7 +276,7 @@
         ? 'href="' + esc(href) + '"'
         : 'href="#" role="button"';
       return '<a class="m-shell-v2-nav__item" ' + attrs +
-        ' data-shell-key="' + esc(key) + '"' + (key === 'coffee-menu' ? ' hidden' : '') +
+        ' data-shell-key="' + esc(key) + '"' + (key === 'coffee-menu' ? ' hidden style="display:none!important"' : '') +
         (role === 'MANAGER' ? ' data-shell-view="' + esc(key) + '"' : '') +
         '><span class="m-shell-v2-nav__icon" aria-hidden="true">' + esc(icon) +
         '</span><span>' + esc(text) + '</span></a>';
