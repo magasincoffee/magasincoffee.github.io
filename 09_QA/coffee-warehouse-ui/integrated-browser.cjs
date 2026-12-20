@@ -67,7 +67,7 @@ const files={'/':'index.html','/ui.mjs':'ui.mjs','/ui.css':'ui.css','/rpc-adapte
   await ctx.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
   const p=await ctx.newPage(), failures=[];p.on('pageerror',err=>failures.push(err.message));await p.goto(origin);
   const b=name=>p.getByRole('button',{name,exact:true}), label=name=>p.getByLabel(name,{exact:true}), t=name=>p.getByText(name,{exact:true});
-  const waitMsg=async msg=>{try{await p.waitForFunction(v=>document.querySelector('#notice')?.textContent===v,msg,{timeout:5000});}catch(error){console.error('Expected status:',msg,'actual:',await p.locator('#notice').innerText(),'page errors:',failures);throw error;}};
+  const waitMsg=async msg=>{try{await p.waitForFunction(v=>document.querySelector('#notice')?.textContent===v,msg,{timeout:5000});}catch(error){console.error('Expected status:',msg,'actual:',await p.locator('#notice').innerText(),'page errors:',failures,'fields:',await p.locator('form input').evaluateAll(xs=>xs.map(x=>[x.name,x.value,x.validity.valid,x.validationMessage])));throw error;}};
   const role=mode=>label('Vai trò thử').selectOption(mode);
   const screenshot=async name=>{if(process.env.WAREHOUSE_QA_IMAGES){await mkdir(process.env.WAREHOUSE_QA_IMAGES,{recursive:true});await p.screenshot({path:join(process.env.WAREHOUSE_QA_IMAGES,name),fullPage:true});}};
   await label('Sữa · ml').fill('1000');await label('Trân châu · g').fill('600');await b('Lưu nhập kho').click();await waitMsg('Đã nhập kho tổng.');
