@@ -115,3 +115,14 @@ export function formatMoney(value, locale = "vi-VN", currency = "VND") {
 export function formatCount(value) {
   return Number.isFinite(value) ? new Intl.NumberFormat("vi-VN").format(value) : "—";
 }
+
+export function summarizeSourceReadiness(dataQuality, {loading = false} = {}) {
+  if (loading) return { state: "loading", label: "Đang tải dữ liệu" };
+  const sources = Array.isArray(dataQuality) ? dataQuality : [];
+  const missing = sources.filter(source => !["ACTUAL","ESTIMATE"].includes(source?.quality)).length;
+  if (!sources.length || missing === sources.length) return { state: "partial", label: "Chưa có nguồn dữ liệu sẵn sàng" };
+  if (missing) return { state: "partial", label: `Dữ liệu còn thiếu (${sources.length-missing}/${sources.length} nguồn có số liệu)` };
+  const estimated = sources.filter(source => source?.quality === "ESTIMATE").length;
+  if (estimated) return { state: "partial", label: `Đã tải dữ liệu (${estimated} nguồn ước tính)` };
+  return { state: "ready", label: "Đã tải đủ nguồn dữ liệu" };
+}

@@ -1,7 +1,8 @@
 import {
   formatCount,
   formatMoney,
-  normalizeControlTowerSnapshot
+  normalizeControlTowerSnapshot,
+  summarizeSourceReadiness
 } from "./snapshot-v1.mjs";
 import { requireOwnerAccess } from "./access-v1.mjs";
 import { loadProcurementPayables } from "./payables-adapter-v1.mjs";
@@ -237,8 +238,9 @@ function render(snapshot, { loading = false } = {}) {
   }
   const overall = document.getElementById("overallState");
   if (overall) {
-    overall.dataset.state = loading ? "loading" : "ready";
-    overall.textContent = loading ? "Đang tải canonical sources" : "Đã đồng bộ";
+    const readiness = summarizeSourceReadiness(snapshot.dataQuality, { loading });
+    overall.dataset.state = readiness.state;
+    overall.textContent = readiness.label;
   }
 
   setText("reportingDate", snapshot.context.reportingDate || "Chưa chọn ngày");
