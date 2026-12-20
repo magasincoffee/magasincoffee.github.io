@@ -50,7 +50,7 @@ function renderHistory(d){
   body.innerHTML=state.history.map(r=>'<tr><td data-label="Ngày">'+esc(fmt(r.work_date))+'</td><td data-label="Ca chính thức">'+esc(hm(r.planned_start))+'–'+esc(hm(r.planned_end))+'</td><td data-label="Cửa hàng">'+esc(r.store_code||r.store_name||'Cửa hàng')+'</td><td data-label="Trạng thái"><span class="employee-attendance-history-status">'+esc(statusText(r.status))+'</span></td></tr>').join('');
 }
 function intro(){
-  return '<div class="employee-people-intro"><div><div class="employee-people-eyebrow">Giờ công · Nhân viên tự khai báo</div><h2>Chấm công theo lịch làm</h2><p>Đây là khai giờ thủ công, không ghi nhận vị trí hay tự bấm vào/ra ca. Chỉ gửi giờ thực tế sau khi ca chính thức của bạn đã kết thúc. Quản lý xác nhận rồi giờ đó mới dùng để tính lương.</p></div></div>';
+  return '<div class="employee-people-intro"><div><div class="employee-people-eyebrow">Giờ công · Nhân viên tự khai báo</div><h2>Chấm công theo lịch làm</h2><p>Đây là khai giờ thủ công, không ghi nhận vị trí hay tự bấm vào/ra ca. Chỉ gửi giờ thực tế sau khi ca chính thức của bạn đã kết thúc. Giờ bạn gửi cần được quản lý xác nhận trước khi dùng để tính lương.</p></div></div>';
 }
 function render(){
   const d=doc(),p=panel();if(!d||!p)return;
