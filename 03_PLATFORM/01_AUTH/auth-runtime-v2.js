@@ -53,17 +53,24 @@
   };
 
   const profileOf = async id => {
-    const query = await sb.from('profiles').select('role,status').eq('id', id).single();
+    const query = await sb.from('profiles').select('id,role,status').eq('id', id).single();
     if (query.error) throw query.error;
     return query.data;
   };
 
-  const route = profile => {
+  const route = async profile => {
     const role = String(profile.role || '').toUpperCase();
     if (role === 'OWNER') location.replace('/owner/');
     else if (role === 'ACCOUNTANT') location.replace('/nhap-hang/');
     else if (role === 'STORE_MANAGER') location.replace('/manager/');
-    else if (['STAFF', 'EMPLOYEE'].includes(role)) location.replace('/employee/');
+    else if (['STAFF', 'EMPLOYEE'].includes(role)) {
+      let target = '/employee/';
+      try {
+        const { coffeeStaffDestination } = await import('/02_CORE/pos/coffee-staff-landing.mjs');
+        target = await coffeeStaffDestination({sb,profile,loadAccess:()=>import('/02_CORE/pos/pos-actor-access.mjs')});
+      } catch (_) { /* keep the existing employee entry */ }
+      location.replace(target);
+    }
     else location.replace('/03_PLATFORM/01_AUTH/role-unavailable.html');
   };
 
@@ -225,7 +232,7 @@
       const accountStatus = String(profile.status || '').toUpperCase();
       if (accountStatus === 'ACTIVE') {
         replaceUrl('');
-        route(profile);
+        await route(profile);
         return;
       }
 
@@ -300,7 +307,7 @@
 
       const accountStatus = String(profile.status || '').toUpperCase();
       if (accountStatus === 'ACTIVE') {
-        route(profile);
+        await route(profile);
         return;
       }
       if (accountStatus === 'PENDING') {
@@ -477,7 +484,7 @@
       const profile = await profileOf(sessionResult.data.session.user.id);
       const accountStatus = String(profile.status || '').toUpperCase();
       if (accountStatus === 'ACTIVE') {
-        route(profile);
+        await route(profile);
         return;
       }
       if (accountStatus === 'PENDING') {
