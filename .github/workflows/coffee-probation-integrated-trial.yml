@@ -48,3 +48,14 @@ jobs:
         with:
           name: coffee-probation-synthetic
           path: ${{ runner.temp }}/probation-qa
+      - name: Package self-contained offline trial
+        run: |
+          node 09_QA/coffee-probation-ui/pack-demo.cjs "$RUNNER_TEMP/offline-demo"
+          NODE_PATH="$RUNNER_TEMP/probation/node_modules" node 09_QA/coffee-probation-ui/offline-browser.cjs "$RUNNER_TEMP/offline-demo/MAGASIN-Thu-Viec-Ban-Thu.html"
+      - name: Attach offline trial ZIP
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MAGASIN-Thu-Viec-Ban-Thu
+          path: ${{ runner.temp }}/offline-demo/
+          if-no-files-found: error
