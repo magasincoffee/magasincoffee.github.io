@@ -82,3 +82,15 @@
 .counter-page #size-options button{min-width:44px;background:#eef3ec;color:#153e2c;min-height:43px;padding:.2rem .46rem}
 .counter-page #size-options button[aria-pressed="true"]{background:#184733;border-color:#184733;color:white}
 .counter-page #exact-cash{margin-right:.4rem}
+
+/* Keep the chosen size price visible before adding toppings. */
+.counter-page .pick-controls{grid-template-columns:minmax(0,1fr);gap:.55rem;align-items:center}
+.counter-page .pick-controls>div:last-child{display:flex;align-items:center;justify-content:space-between;gap:.45rem}
+.counter-page .pick-controls label{width:auto}
+.counter-page #size-label,.counter-page .pick-controls label{font-size:.87rem;font-weight:650;color:#304a3c}
+.counter-page #size-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem;margin-top:.3rem}
+.counter-page #size-options button{min-width:0;min-height:50px;display:grid;justify-items:center;align-content:center;line-height:1.2;gap:.16rem;border-radius:.65rem;padding:.3rem .12rem}
+.counter-page #size-options button small{font-size:.76rem;font-variant-numeric:tabular-nums}
+.counter-page #pick #size[hidden]{display:none}
+.counter-page #pick :is(#more,#less,.topping-count button){min-height:44px}
+.counter-page #extras[hidden]{display:none}

@@ -12,7 +12,7 @@ const fixture=(mode)=>`
    requireActive:async()=>{if(${JSON.stringify(mode)}==='signedout') throw Error('not signed in'); return {id:${JSON.stringify(actor)},role:${JSON.stringify(mode==='manager'?'STORE_MANAGER':'STAFF')},status:'ACTIVE'};},
    get:()=>({auth:{getUser:async()=>({data:{user:{id:${JSON.stringify(actor)}}}})},rpc:async(name,args)=>{
     if(name==='coffee_pos_my_access_v1') return {data:[{actor_id:${JSON.stringify(actor)},branch_id:${JSON.stringify(branch)},branch_name:'CN thử',permissions:${JSON.stringify(mode==="prepare"?["PREPARE"]:mode==="manager"?["CLOSE_SHIFT","MANAGE_MENU"]:["SELL"])} }]};
-    if(name==='coffee_pos_catalog_v1')return {data:[{sku:'ts',label:'Trà sữa',size:'L',unit_price:45000,available:true,toppings:[{id:'pearl',name:'Trân châu',price:7000}]}]};
+    if(name==='coffee_pos_catalog_v1')return {data:[{sku:'ts',label:'Trà sữa',size:'L',unit_price:45000,available:true,toppings:[{id:'pearl',name:'Trân châu',price:7000}]},...[["1L",55000],["M",39000]].map(([size,unit_price])=>({sku:'ts',label:'Trà sữa',size,unit_price,available:true,toppings:[{id:'pearl',name:'Trân châu',price:7000}]}))]};
     if(name==='coffee_pos_checkout_cash_v1'){window.__requests.push(args);if(window.__requests.length===1)throw Error('simulated lost response');return {data:{id:'TEST-001',branch:${JSON.stringify(branch)},total:52000,received:60000,change:8000,created_at:'2026-12-20T03:00:00Z',items:[{qty:1,name:'Trà sữa',size:'L',amount:52000,toppings:[{name:'Trân châu'}],note:'Ít đá'}]}};}
     if(name==='coffee_pos_prep_list_v1') return {data:{orders:window.__stage==='HANDED_OFF'?[]:[{order_id:'30000000-0000-0000-0000-000000000001',stage:window.__stage,created_at:'2026-12-20T03:00:00Z',items:[{name:'Trà sữa',size:'L',qty:1,toppings:['Trân châu'],note:'Ít đá'}]}],overflow:false}};
     if(name==='coffee_pos_prep_step_v1'){if(args.p_expected!==window.__stage)throw Error('fixture stage');window.__stage=args.p_next;return {data:{stage:window.__stage}};}
@@ -68,6 +68,16 @@ const type={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs'
   for(const width of [360,1280]){
    const {ctx,page}=await make('cashier',width);
    await page.locator('#products img:not([hidden])').first().waitFor();
+   assert.equal(await page.getByLabel('Chi nhánh').isVisible(),true);
+   await page.getByRole('button',{name:/Trà sữa/}).click();
+   assert.deepEqual(await page.locator('#size-options button strong').allTextContents(),['M','L','1 lít']);
+   await page.getByRole('button',{name:'Size M · 39.000 đ',exact:true}).click();
+   assert.equal(await page.locator('#selected-total').textContent(),'39.000 đ');
+   await page.getByRole('button',{name:'Size 1 lít · 55.000 đ',exact:true}).click();
+   await page.getByRole('button',{name:'Tăng số lượng'}).click();
+   await page.getByRole('button',{name:'Thêm Trân châu',exact:true}).click();
+   assert.equal(await page.locator('#selected-total').textContent(),'124.000 đ');
+   await page.getByRole('button',{name:'Quay lại'}).click();
    const category=page.getByRole('navigation',{name:'Nhóm món'});
    await category.getByRole('button',{name:'Khác'}).click();
    assert.equal(await category.getByRole('button',{name:'Khác'}).getAttribute('aria-pressed'),'true');
