@@ -80,7 +80,7 @@ function render(){
       '<div class="field wide"><label>Ghi chú (không bắt buộc)</label><textarea id="employeeAttendanceNote" class="m-input"'+(already||legacy?' disabled':'')+'></textarea></div></div>'+
       '<div class="attendance-status"><span>Trạng thái chấm công</span><strong>'+esc(status)+'</strong></div>'+
       '<div class="attendance-actions"><button class="m-button m-button--primary btn primary" id="employeeAttendanceSubmit" type="button"'+(already||legacy||state.submitting?' disabled':'')+'>'+(state.submitting?'Đang gửi…':'Gửi giờ làm thực tế')+'</button><span class="muted">Tuần '+esc(fmt(state.week))+'–'+esc(fmt(add(state.week,6)))+'</span></div>'+
-      '<div class="attendance-help">Chỉ gửi được sau giờ kết thúc trên lịch. Nếu ca vừa được cho/đổi, hệ thống sẽ kiểm tra lại quyền khi bạn gửi.</div>'
+      '<div class="attendance-help">Chỉ gửi được sau giờ kết thúc trên lịch. Hệ thống kiểm tra lại ca ngay khi bạn gửi. Nếu ca vừa được cho/đổi, lịch sẽ tự tải lại.</div>'
       :'<div class="employee-people-state empty" data-attendance-empty="1"><strong>Không có ca được phát hành cho bạn trong tuần này.</strong><span>Nếu ca vừa được cho/đổi, hãy làm mới hoặc chuyển tuần để xem lịch hiện tại.</span></div>');
   renderHistory(d);
 }
