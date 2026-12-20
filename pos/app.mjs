@@ -148,6 +148,7 @@ async function start(){
     if(profile.role==='OWNER'){nav.href='/owner/';nav.textContent='Quản lý';}
     if(profile.role==='STORE_MANAGER'){nav.href='/manager/';nav.textContent='Quản lý';}
     const access=await resolveCoffeePosAccess({sb,profile,requestedView:'sell'});
+    $('shift-link').hidden=!access.branches.some(b=>b.permissions.includes('CLOSE_SHIFT'));
     $('prep-link').hidden=!access.branches.some(b=>b.permissions.includes('PREPARE'));
     const choices=access.branches.filter(b=>b.permissions.includes('SELL'));
     if(!choices.length){tell('Tài khoản chưa được cấp quyền bán hàng thử tại chi nhánh nào.',true);return;}

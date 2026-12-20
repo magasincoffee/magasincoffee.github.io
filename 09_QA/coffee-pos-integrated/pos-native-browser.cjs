@@ -7,15 +7,21 @@ const { join,resolve,extname }=require('node:path');
 const root=resolve(process.env.QA_REPO_ROOT||join(__dirname,'../..'));
 const actor='10000000-0000-0000-0000-000000000001',branch='20000000-0000-0000-0000-000000000001';
 const fixture=(mode)=>`
-  window.__requests=[];window.__stage='QUEUED';
+  window.__requests=[];window.__stage='QUEUED';window.__shift=false;
   window.MAGASIN_CORE={supabase:{
-   requireActive:async()=>{if(${JSON.stringify(mode)}==='signedout') throw Error('not signed in'); return {id:${JSON.stringify(actor)},role:'STAFF',status:'ACTIVE'};},
+   requireActive:async()=>{if(${JSON.stringify(mode)}==='signedout') throw Error('not signed in'); return {id:${JSON.stringify(actor)},role:${JSON.stringify(mode==='manager'?'STORE_MANAGER':'STAFF')},status:'ACTIVE'};},
    get:()=>({auth:{getUser:async()=>({data:{user:{id:${JSON.stringify(actor)}}}})},rpc:async(name,args)=>{
-    if(name==='coffee_pos_my_access_v1') return {data:[{actor_id:${JSON.stringify(actor)},branch_id:${JSON.stringify(branch)},branch_name:'CN thử',permissions:${JSON.stringify(mode==="prepare"?["PREPARE"]:["SELL"])} }]};
+    if(name==='coffee_pos_my_access_v1') return {data:[{actor_id:${JSON.stringify(actor)},branch_id:${JSON.stringify(branch)},branch_name:'CN thử',permissions:${JSON.stringify(mode==="prepare"?["PREPARE"]:mode==="manager"?["CLOSE_SHIFT"]:["SELL"])} }]};
     if(name==='coffee_pos_catalog_v1')return {data:[{sku:'ts',label:'Trà sữa',size:'L',unit_price:45000,available:true,toppings:[{id:'pearl',name:'Trân châu',price:7000}]}]};
     if(name==='coffee_pos_checkout_cash_v1'){window.__requests.push(args);if(window.__requests.length===1)throw Error('simulated lost response');return {data:{id:'TEST-001',branch:${JSON.stringify(branch)},total:52000,change:8000}};}
     if(name==='coffee_pos_prep_list_v1') return {data:{orders:window.__stage==='HANDED_OFF'?[]:[{order_id:'30000000-0000-0000-0000-000000000001',stage:window.__stage,created_at:'2026-12-20T03:00:00Z',items:[{name:'Trà sữa',size:'L',qty:1,toppings:['Trân châu'],note:'Ít đá'}]}],overflow:false}};
     if(name==='coffee_pos_prep_step_v1'){if(args.p_expected!==window.__stage)throw Error('fixture stage');window.__stage=args.p_next;return {data:{stage:window.__stage}};}
+    if(name==='coffee_pos_shift_v1'){
+      const st={open:window.__shift,id:'80000000-0000-0000-0000-000000000001',opening_cash:200000,expected_cash:245000,sales:1};
+      if(args.p_action==='OPEN'){if(args.p_amount!==200000) throw Error('BAD_OPEN');window.__shift=true;return {data:{...st,open:true}};}
+      if(args.p_action==='CLOSE'){if(args.p_amount!==244000||args.p_note!=='Thử lệch') throw Error('BAD_CLOSE');window.__shift=false;return {data:{id:st.id,difference:-1000}};}
+      return {data:st};
+    }
     throw Error('UNEXPECTED_RPC');
    }})
   }};
@@ -84,6 +90,19 @@ const type={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs'
   await prepEntry.page.getByRole('button',{name:'Đã giao khách'}).click();
   await prepEntry.page.getByText('Chưa có đơn thử chờ pha.').waitFor();
   await prepEntry.ctx.close();
+  const manager=await make('manager',360,'/pos/chot-ca/');
+  await manager.page.getByLabel('Tiền đầu ca thử').fill('200000');
+  await manager.page.getByRole('button',{name:'Mở ca thử'}).click();
+  await manager.page.getByText(/Dự kiến trong quỹ: 245.000 đ/).waitFor();
+  await manager.page.getByLabel('Tiền mặt thực đếm').fill('244000');
+  await manager.page.getByLabel('Ghi chú chênh lệch').fill('Thử lệch');
+  await manager.page.getByRole('checkbox',{name:'Tôi đã đếm tiền của ca thử.'}).check();
+  await manager.page.getByRole('button',{name:'Chốt ca thử'}).click();
+  await manager.page.getByText('Đã chốt ca thử · Chênh lệch: -1.000 đ').waitFor();
+  await manager.ctx.close();
+  const cashierShift=await make('cashier',360,'/pos/chot-ca/');
+  await cashierShift.page.getByText('Tài khoản chưa có quyền mở/chốt ca thử.').waitFor();
+  await cashierShift.ctx.close();
   console.log('PASS: native POS mobile and desktop, cash retry, prep denied, signed-out blocked, employee entry and exit');
  }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exitCode=1;});
