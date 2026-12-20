@@ -1,0 +1,59 @@
+name: Scheduling 533 Ranked Isolated PG17
+on:
+  push:
+    branches: ['qa/scheduling-533-ranked-20261219']
+    paths:
+      - '09_QA/people-shift/scheduling-533-ranked/**'
+      - '.github/workflows/scheduling-533-ranked-pg17.yml'
+      - '.github/workflows/people-shift-tests.yml'
+      - '.github/workflows/ui2-cross-role-tests.yml'
+  pull_request:
+    branches: ['fix/533-v2-ft8-priority-preview']
+    paths:
+      - '09_QA/people-shift/scheduling-533-ranked/**'
+      - '.github/workflows/scheduling-533-ranked-pg17.yml'
+      - '.github/workflows/people-shift-tests.yml'
+      - '.github/workflows/ui2-cross-role-tests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  postgres-fixture:
+    if: >-
+      github.ref == 'refs/heads/qa/scheduling-533-ranked-20261219' ||
+      (github.event_name == 'pull_request' &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       github.head_ref == 'qa/scheduling-533-ranked-20261219')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: fixture
+          POSTGRES_DB: workforce_ranked_qa
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d workforce_ranked_qa"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGDATABASE: workforce_ranked_qa
+      PGUSER: postgres
+      PGPASSWORD: fixture
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run V2 preview regressions (mock RPC only)
+        run: REQUIRE_P0=1 node --test 09_QA/people-shift/scheduling-533-ranked/auto-533-regression.test.cjs
+      - name: Install fixture only and verify the four-store ranked writer
+        run: |
+          set -euo pipefail
+          test "$PGHOST" = 127.0.0.1
+          test "$PGDATABASE" = workforce_ranked_qa
+          if ! command -v psql >/dev/null; then sudo apt-get update && sudo apt-get install -y postgresql-client; fi
+          psql -v ON_ERROR_STOP=1 -f 09_QA/people-shift/scheduling-533-ranked/fixture.sql
+          psql -v ON_ERROR_STOP=1 -f 07_DATABASE/migrations/20261004220500_xstore_013_continuous_coverage_shortage_v1.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261021163000_workforce_weekly_staffing_overrides_v1.sql
+          psql -v ON_ERROR_STOP=1 -f 09_QA/people-shift/scheduling-533-ranked/ranked-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f 09_QA/people-shift/scheduling-533-ranked/ranked-test.sql
