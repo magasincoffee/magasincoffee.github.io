@@ -27,9 +27,9 @@ create table coffee_probation_trial_v1.tasks (
  case_id uuid not null references coffee_probation_trial_v1.cases(id),
  id text not null,
  title text not null,
- position smallint not null,
+ sort_order smallint not null,
  state text not null default 'TODO' check(state in ('TODO','READY','ACCEPTED','REWORK')),
- primary key(case_id,id), unique(case_id,position)
+ primary key(case_id,id), unique(case_id,sort_order)
 );
 create table coffee_probation_trial_v1.events (
  id bigint generated always as identity primary key,
@@ -47,7 +47,7 @@ revoke all on all tables in schema coffee_probation_trial_v1 from public,anon,au
 revoke all on all sequences in schema coffee_probation_trial_v1 from public,anon,authenticated,service_role;
 
 create function coffee_probation_trial_v1.template_tasks()
-returns table(id text,title text,position smallint) language sql immutable set search_path='' as $$
+returns table(id text,title text,sort_order smallint) language sql immutable set search_path='' as $$
  values ('open','Thực hành quy trình mở ca',1::smallint),
         ('pos','Thực hành nhận order và kiểm tra phiếu',2::smallint),
         ('handoff','Thực hành vệ sinh và bàn giao cuối ca',3::smallint)
@@ -95,7 +95,7 @@ begin
            and p.status='ACTIVE' and p.role in('STAFF','EMPLOYEE') limit 500
      ) pr),'[]'::jsonb),
      'templates',case when r='STORE_MANAGER' then jsonb_build_array(jsonb_build_object('id','counter-basic-v1',
-       'name','Thử việc tại quầy','tasks',(select jsonb_agg(jsonb_build_object('id',t.id,'title',t.title) order by t.position)
+       'name','Thử việc tại quầy','tasks',(select jsonb_agg(jsonb_build_object('id',t.id,'title',t.title) order by t.sort_order)
          from coffee_probation_trial_v1.template_tasks() t))) else '[]'::jsonb end,
      'cases',coalesce((select jsonb_agg(jsonb_build_object('id',k.id,'branch_id',k.branch_id,
        'hire_id',k.hire_id,'hire_name',coalesce(nullif(trim(hp.full_name),''),'Nhân viên'),
@@ -108,7 +108,7 @@ begin
        'recommendation',case when r in('OWNER','STORE_MANAGER') then k.recommendation end,
        'decision',case when r in('OWNER','STORE_MANAGER') then k.decision
           when k.hire_id=u and k.decision is not null then jsonb_build_object('outcome',k.decision->>'outcome') end,
-       'tasks',(select jsonb_agg(jsonb_build_object('id',t.id,'title',t.title,'state',t.state) order by t.position)
+       'tasks',(select jsonb_agg(jsonb_build_object('id',t.id,'title',t.title,'state',t.state) order by t.sort_order)
           from coffee_probation_trial_v1.tasks t where t.case_id=k.id))
        order by case when k.state='DECIDED' then 1 else 0 end,k.review_on,k.id) from (
          select cc.* from coffee_probation_trial_v1.cases cc where cc.branch_id=any(stores)
@@ -135,8 +135,8 @@ begin
    if locked_people<>2 then raise exception 'PROBATION_PEOPLE_NOT_ELIGIBLE' using errcode='42501'; end if;
    insert into coffee_probation_trial_v1.cases(branch_id,hire_id,mentor_id,review_on,template_id,created_by)
       values(b,h,m,due,'counter-basic-v1',u) returning id into c;
-   insert into coffee_probation_trial_v1.tasks(case_id,id,title,position)
-      select c,t.id,t.title,t.position from coffee_probation_trial_v1.template_tasks() t;
+   insert into coffee_probation_trial_v1.tasks(case_id,id,title,sort_order)
+      select c,t.id,t.title,t.sort_order from coffee_probation_trial_v1.template_tasks() t;
    changes:=jsonb_build_object('state','ACTIVE','branch_id',b,'hire_id',h,'mentor_id',m,'review_on',due);
  else
    c:=(p_payload->>'case_id')::uuid;
