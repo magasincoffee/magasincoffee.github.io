@@ -48,6 +48,14 @@ await check("sched03_availability_is_explicitly_not_official_schedule",async()=>
   return "Employee availability remains input, clearly separated and secondary under Schedule";
 });
 
+await check("sched03_shift_requests_are_reachable_directly_from_week",async()=>{
+  const before=await page.evaluate(()=>({rpc:globalThis.__SCHED03_QA.rpcCount(),actions:globalThis.__SCHED03_QA.downstream.length}));
+  await employee.getByRole('button',{name:'Yêu cầu đổi / cho ca',exact:true}).click();
+  const after=await page.evaluate(()=>({rpc:globalThis.__SCHED03_QA.rpcCount(),actions:globalThis.__SCHED03_QA.downstream.length,view:globalThis.__SCHED03_QA.views.at(-1)}));
+  if(after.view!=='swap'||after.rpc!==before.rpc||after.actions!==before.actions)throw new Error(JSON.stringify({before,after}));
+  return 'Opens existing requests without editing the selected schedule or preselecting a request';
+});
+
 await check("sched03_actions_bind_hidden_schedule_identity_and_preflight_server_truth",async()=>{
   const today=employee.locator('[data-schedule-id="sch-today"]');
   const future=employee.locator('[data-schedule-id="sch-future"]');
