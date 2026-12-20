@@ -1,0 +1,64 @@
+name: Coffee POS isolated checkout (PG17)
+on:
+  push:
+    branches: ['qa/coffee-pos-integrated-20261220']
+    paths:
+      - '09_QA/coffee-pos-integrated/**'
+      - '.github/workflows/coffee-pos-checkout-fixture.yml'
+  pull_request:
+    paths:
+      - '09_QA/coffee-pos-integrated/**'
+      - '.github/workflows/coffee-pos-checkout-fixture.yml'
+permissions:
+  contents: read
+jobs:
+  fixture:
+    if: >-
+      github.ref == 'refs/heads/qa/coffee-pos-integrated-20261220' ||
+      (github.event_name == 'pull_request' &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       github.head_ref == 'qa/coffee-pos-integrated-20261220')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: fixture
+          POSTGRES_DB: coffee_pos_qa
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d coffee_pos_qa"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGDATABASE: coffee_pos_qa
+      PGUSER: postgres
+      PGPASSWORD: fixture
+    steps:
+      - uses: actions/checkout@v4
+      - name: Frontend and capability fixtures
+        run: node --test 09_QA/coffee-pos-integrated/*.test.mjs
+      - name: Disposable database and atomic checkout
+        run: |
+          set -euo pipefail
+          test "$PGHOST" = 127.0.0.1
+          test "$PGDATABASE" = coffee_pos_qa
+          if ! command -v psql >/dev/null; then sudo apt-get update && sudo apt-get install -y postgresql-client; fi
+          psql -v ON_ERROR_STOP=1 -c 'CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE pos_fixture_backend NOLOGIN;'
+          psql -v ON_ERROR_STOP=1 -f 09_QA/coffee-pos-integrated/checkout-fixture.sql
+          psql -v ON_ERROR_STOP=1 -f 09_QA/coffee-pos-integrated/checkout-fixture.test.sql
+          psql -v ON_ERROR_STOP=1 -f 09_QA/coffee-pos-integrated/pos-actor-access.test.sql
+          psql -v ON_ERROR_STOP=1 -f 09_QA/coffee-pos-integrated/pos-native-cash.test.sql
+          psql -v ON_ERROR_STOP=1 -f 09_QA/coffee-pos-integrated/pos-native-prep.test.sql
+          psql -v ON_ERROR_STOP=1 -f 09_QA/coffee-pos-integrated/pos-native-shift.test.sql
+          psql -v ON_ERROR_STOP=1 -f 09_QA/coffee-pos-integrated/pos-native-menu.test.sql
+          psql -v ON_ERROR_STOP=1 -f 09_QA/coffee-pos-integrated/pos-native-photo.test.sql
+      - name: Browser QA against local POS and synthetic authentication only
+        run: |
+          set -euo pipefail
+          qa="${RUNNER_TEMP}/coffee-pos-browser"
+          npm install --prefix "$qa" --no-audit --no-fund --ignore-scripts playwright@1.55.0
+          "$qa/node_modules/.bin/playwright" install --with-deps chromium
+          NODE_PATH="$qa/node_modules" node 09_QA/coffee-pos-integrated/pos-native-browser.cjs

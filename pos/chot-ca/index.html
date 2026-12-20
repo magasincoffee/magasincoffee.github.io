@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="vi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Chốt ca thử | MAGASIN Coffee</title>
+<link rel="stylesheet" href="../pos.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+<script src="/02_CORE/shared/shared-core-v1.js?v=20261003-sched-ui-009" defer></script>
+<script src="./app.mjs" type="module"></script></head>
+<body><header><strong>MAGASIN Coffee</strong><nav aria-label="Điều hướng">
+<a href="/pos/">Bán hàng</a><a href="/manager/" id="home-link">Quản lý</a>
+<a href="/03_PLATFORM/01_AUTH/" id="login" hidden>Đăng nhập</a></nav></header>
+<main><div class="top"><h1>Chốt ca</h1><span class="pill">Ca thử · Tiền mặt</span></div>
+<p id="notice" role="status" aria-live="polite">Đang kiểm tra quyền chốt ca…</p>
+<section id="shift" hidden>
+  <div class="actions"><label>Chi nhánh <select id="branch"></select></label><button type="button" id="refresh">Làm mới</button></div>
+  <article id="details" class="cart" hidden></article>
+  <form id="cash-form" hidden>
+    <label for="amount" id="amount-label">Tiền mặt thực đếm</label><input id="amount" type="text" inputmode="numeric" pattern="[0-9]+" required>
+    <div id="reason" hidden><label for="note">Ghi chú chênh lệch</label><input id="note" maxlength="240"></div>
+    <label id="confirm-label" hidden><input id="confirm" type="checkbox"> Tôi đã đếm tiền của ca thử.</label>
+    <div><button id="submit" type="submit"></button></div>
+  </form>
+  <p id="summary" aria-live="polite"></p>
+</section></main></body></html>

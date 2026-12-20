@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Bán hàng thử | MAGASIN Coffee</title>
+<link rel="stylesheet" href="./pos.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+<script src="/02_CORE/shared/shared-core-v1.js?v=20261003-sched-ui-009" defer></script>
+<script src="./app.mjs" type="module"></script>
+</head>
+<body>
+<header><strong>MAGASIN Coffee</strong><nav aria-label="Điều hướng"><a href="/pos/cai-menu/" id="menu-link" hidden>Cài menu</a><a href="/pos/chot-ca/" id="shift-link" hidden>Chốt ca</a><a href="/pos/pha-che/" id="prep-link" hidden>Pha chế</a><a href="/employee/#dashboard">Nhân viên</a><a href="/03_PLATFORM/01_AUTH/" id="login" hidden>Đăng nhập</a></nav></header>
+<main>
+  <div class="top"><h1>Bán hàng</h1><span class="pill">Bản thử · Không thu tiền thật</span></div>
+  <p id="notice" role="status" aria-live="polite">Đang kiểm tra quyền bán hàng…</p>
+  <section id="sale" hidden>
+    <label>Chi nhánh <select id="branch"></select></label>
+    <div class="layout">
+      <section><h2>Chọn món</h2><label for="search">Tên món</label><input type="search" id="search" placeholder="Tìm món…" autocomplete="off"><label>Nhóm món <select id="category"><option value="">Tất cả nhóm</option></select></label><div id="products" class="products"></div></section>
+      <section class="cart"><h2>Giỏ hàng</h2><ul id="cart"></ul><p><strong id="total">0 đ</strong></p>
+        <form id="checkout"><label for="cash">Tiền khách đưa (thử)</label><input id="cash" inputmode="numeric" pattern="[0-9]+" required>
+          <button id="pay" type="submit" disabled>Lưu đơn tiền mặt thử</button>
+        </form><section id="receipt" hidden aria-live="polite"></section></section>
+    </div>
+  </section>
+  <dialog id="pick"><form id="configure"><h2 id="pick-name"></h2><label>Size <select id="size"></select></label><fieldset id="extras"><legend>Topping</legend></fieldset>
+    <label>Ghi chú <input id="note" maxlength="120" placeholder="Ít đá, ít đường…"></label>
+    <div class="actions"><button type="button" id="cancel">Quay lại</button><button type="submit">Thêm vào giỏ</button></div></form>
+  </dialog>
+</main>
+</body></html>

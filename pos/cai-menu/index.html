@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="vi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Cài menu thử | MAGASIN Coffee</title>
+<link rel="stylesheet" href="../pos.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+<script src="/02_CORE/shared/shared-core-v1.js?v=20261003-sched-ui-009" defer></script>
+<script src="./app.mjs" type="module"></script></head>
+<body><header><strong>MAGASIN Coffee</strong><nav aria-label="Điều hướng"><a href="/pos/">Bán hàng</a>
+<a href="/manager/" id="home-link">Quản lý</a><a href="/03_PLATFORM/01_AUTH/" id="login" hidden>Đăng nhập</a></nav></header>
+<main><div class="top"><h1>Cài menu</h1><span class="pill">Danh mục thử · Không đổi Sapo</span></div>
+<p id="notice" role="status" aria-live="polite">Đang kiểm tra quyền sửa menu…</p>
+<section id="manage" hidden><div class="actions"><label>Chi nhánh <select id="branch"></select></label>
+<button type="button" id="new-item">Thêm món</button></div>
+<div id="items" class="prep-grid"></div></section>
+<dialog id="edit"><form id="edit-form"><h2 id="editor-title">Thêm món</h2>
+<label>Mã món <input id="sku" maxlength="48" pattern="[a-zA-Z0-9_\-]{1,48}" required></label>
+<label>Tên món <input id="name" maxlength="100" required></label>
+<label>Nhóm món <input id="group" maxlength="45" required></label>
+<label>Size <input id="size" maxlength="24" pattern="[a-zA-Z0-9_\-]{1,24}" required></label>
+<label>Giá (đ) <input id="price" inputmode="numeric" pattern="[0-9]+" required></label>
+<label><input type="checkbox" id="available" checked> Có bán</label>
+<label>Ảnh món <input type="file" id="image-file" accept="image/jpeg,image/png,image/webp"></label><img id="image-preview" alt="Xem trước ảnh món" hidden><small id="image-hint" role="status"></small>
+<div class="actions"><button type="button" id="cancel">Đóng</button><button type="submit" id="save">Lưu món thử</button></div>
+</form></dialog>
+</main></body></html>

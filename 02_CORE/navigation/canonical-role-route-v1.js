@@ -44,6 +44,24 @@ function move(target){window.location.replace(target)}
     const role=String(profile?.role||'').toUpperCase();
     const active=String(profile?.status||'ACTIVE').toUpperCase()==='ACTIVE';
     if(!active||!cfg.roles.includes(role)){move(unavailable);return}
+    // Keep canonical login and deep links unchanged. Only the bare staff home opens POS
+    // if the signed-in account has a verified branch-level SELL grant.
+    if (key==='employee-root' && script?.dataset?.posPilot==='true' &&
+        !location.hash && !new URLSearchParams(location.search).has('view')) {
+      let target='/employee/';
+      let timer;
+      try {
+        target=await Promise.race([
+          import('/02_CORE/pos/coffee-staff-landing.mjs').then(({coffeeStaffDestination})=>
+            coffeeStaffDestination({
+              sb:C.supabase.get(), profile, loadAccess:()=>import('/02_CORE/pos/pos-actor-access.mjs')
+            })),
+          new Promise(resolve=>{timer=setTimeout(()=>resolve('/employee/'),2400);})
+        ]);
+      } catch (_) { /* the established employee bridge is the safe fallback */ }
+      finally { clearTimeout(timer); }
+      if(target==='/pos/'||target==='/pos/pha-che/'){move(target);return}
+    }
     move(cfg.bridge);
   }catch(error){
     console.error('Canonical role route failed',error);
