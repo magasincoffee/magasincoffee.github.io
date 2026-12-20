@@ -1,0 +1,9 @@
+# MAGASIN Coffee warehouse backend trial
+
+This schema is deliberately restricted to a disposable database called `coffee_inventory_qa`. It is not a production migration. All accounts, SKUs, sites and recipes in the fixture are synthetic.
+
+Owner can receive into Central, configure recipes, dispatch transfers and view/count all five stock sites. A scoped active Store Manager can review their assigned stores, receive transfers and record counts there; Accountant, Staff and anonymous clients have no write or read in this trial. Existing manager `ALL` scope means all four branches but not Central. Scope matching uses exact branch codes and not substring matching.
+
+The stock unit is the SKU's integer base quantity (e.g., g/ml/piece). Transfer settlement records arrived usable goods, damaged goods and missing units separately. Counting records book and actual with the local Vietnam date without silently amending the ledger. Receipt and count lists show up to 100 recent entries. POS confirmation consumes branch stock once with recipes captured at that moment; preparation alone does not consume stock again. Unprepared cancellation restores that snapshot; prepared cancellation records waste with no second deduction.
+
+The POS hook is **private and ungranted** even to API/service roles. Production would need a transactional adapter from verified persisted POS states, matched official menu/topping IDs, handling of retry/reversal boundaries, and synthetic then on-site QA. This draft does not change checkout, Sapo, profiles, official menu or existing stock. Existing stock imports, reconciliation approval/adjustments, unit conversion, opening balances, costing, purchase supplier records, batch expiry, permissions admin, scaling beyond serialized writes and ledger retention remain out of scope.
