@@ -1,0 +1,65 @@
+name: Coffee warehouse integrated trial (PG17)
+on:
+  push:
+    branches: ['qa/coffee-warehouse-integrated-20261220']
+    paths: ['09_QA/coffee-warehouse-ui/**', '09_QA/coffee-inventory-trial/**', '.github/workflows/coffee-warehouse-integrated-trial.yml']
+  pull_request:
+    paths: ['09_QA/coffee-warehouse-ui/**', '09_QA/coffee-inventory-trial/**', '.github/workflows/coffee-warehouse-integrated-trial.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.ref == 'refs/heads/qa/coffee-warehouse-integrated-20261220' || (github.event_name == 'pull_request' && github.head_ref == 'qa/coffee-warehouse-integrated-20261220' && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: fixture
+          POSTGRES_DB: coffee_inventory_qa
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres -d coffee_inventory_qa" --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGDATABASE: coffee_inventory_qa
+      PGUSER: postgres
+      PGPASSWORD: fixture
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Verify isolated database and prepare trial schema
+        run: |
+          test "$PGHOST" = 127.0.0.1
+          test "$PGDATABASE" = coffee_inventory_qa
+          if ! command -v psql >/dev/null; then sudo apt-get update && sudo apt-get install -y postgresql-client; fi
+          psql -X -v ON_ERROR_STOP=1 -f 09_QA/coffee-inventory-trial/isolation.test.sql
+      - name: Test real app adapter against loopback fixture
+        env:
+          WAREHOUSE_QA_IMAGES: ${{ runner.temp }}/warehouse-qa
+        run: |
+          npm install --prefix "$RUNNER_TEMP/warehouse" --ignore-scripts --no-audit --no-fund playwright@1.55.0
+          "$RUNNER_TEMP/warehouse/node_modules/.bin/playwright" install --with-deps chromium
+          node --test 09_QA/coffee-warehouse-ui/demo.test.mjs
+          NODE_PATH="$RUNNER_TEMP/warehouse/node_modules" node 09_QA/coffee-warehouse-ui/browser.cjs
+          NODE_PATH="$RUNNER_TEMP/warehouse/node_modules" node 09_QA/coffee-warehouse-ui/integrated-browser.cjs
+      - name: Upload synthetic role screenshots
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coffee-warehouse-integrated-synthetic
+          path: ${{ runner.temp }}/warehouse-qa
+      - name: Package self-contained offline trial
+        run: |
+          node 09_QA/coffee-warehouse-ui/pack-demo.cjs "$RUNNER_TEMP/offline-demo"
+          NODE_PATH="$RUNNER_TEMP/warehouse/node_modules" node 09_QA/coffee-warehouse-ui/offline-browser.cjs "$RUNNER_TEMP/offline-demo/MAGASIN-Kho-Ban-Thu.html"
+      - name: Attach offline trial ZIP
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MAGASIN-Kho-Ban-Thu
+          path: ${{ runner.temp }}/offline-demo/
+          if-no-files-found: error
