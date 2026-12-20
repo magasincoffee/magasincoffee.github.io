@@ -60,7 +60,7 @@ function move(target){window.location.replace(target)}
         ]);
       } catch (_) { /* the established employee bridge is the safe fallback */ }
       finally { clearTimeout(timer); }
-      if(target==='/pos/'){move(target);return}
+      if(target==='/pos/'||target==='/pos/pha-che/'){move(target);return}
     }
     move(cfg.bridge);
   }catch(error){

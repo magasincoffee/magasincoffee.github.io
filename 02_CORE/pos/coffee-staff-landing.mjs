@@ -13,7 +13,9 @@ export async function coffeeStaffDestination({sb,profile,loadAccess,timeoutMs=20
           sb,profile:{...profile,status:'ACTIVE'},requestedView:'sell'
         });
         // POS opens a branch picker instead of guessing if more than one can sell.
-        return access.branches?.some(x=>x.permissions.includes('SELL')) ? '/pos/' : fallback;
+        if (access.branches?.some(x=>x.permissions.includes('SELL'))) return '/pos/';
+        if (access.branches?.some(x=>x.permissions.includes('PREPARE'))) return '/pos/pha-che/';
+        return fallback;
       })(),
       new Promise(resolve=>{timer=setTimeout(()=>resolve(fallback),timeoutMs);})
     ]);

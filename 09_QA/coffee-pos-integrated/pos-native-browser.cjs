@@ -7,13 +7,15 @@ const { join,resolve,extname }=require('node:path');
 const root=resolve(process.env.QA_REPO_ROOT||join(__dirname,'../..'));
 const actor='10000000-0000-0000-0000-000000000001',branch='20000000-0000-0000-0000-000000000001';
 const fixture=(mode)=>`
-  window.__requests=[];
+  window.__requests=[];window.__stage='QUEUED';
   window.MAGASIN_CORE={supabase:{
    requireActive:async()=>{if(${JSON.stringify(mode)}==='signedout') throw Error('not signed in'); return {id:${JSON.stringify(actor)},role:'STAFF',status:'ACTIVE'};},
    get:()=>({auth:{getUser:async()=>({data:{user:{id:${JSON.stringify(actor)}}}})},rpc:async(name,args)=>{
     if(name==='coffee_pos_my_access_v1') return {data:[{actor_id:${JSON.stringify(actor)},branch_id:${JSON.stringify(branch)},branch_name:'CN thử',permissions:${JSON.stringify(mode==="prepare"?["PREPARE"]:["SELL"])} }]};
     if(name==='coffee_pos_catalog_v1')return {data:[{sku:'ts',label:'Trà sữa',size:'L',unit_price:45000,available:true,toppings:[{id:'pearl',name:'Trân châu',price:7000}]}]};
     if(name==='coffee_pos_checkout_cash_v1'){window.__requests.push(args);if(window.__requests.length===1)throw Error('simulated lost response');return {data:{id:'TEST-001',branch:${JSON.stringify(branch)},total:52000,change:8000}};}
+    if(name==='coffee_pos_prep_list_v1') return {data:{orders:window.__stage==='HANDED_OFF'?[]:[{order_id:'30000000-0000-0000-0000-000000000001',stage:window.__stage,created_at:'2026-12-20T03:00:00Z',items:[{name:'Trà sữa',size:'L',qty:1,toppings:['Trân châu'],note:'Ít đá'}]}],overflow:false}};
+    if(name==='coffee_pos_prep_step_v1'){if(args.p_expected!==window.__stage)throw Error('fixture stage');window.__stage=args.p_next;return {data:{stage:window.__stage}};}
     throw Error('UNEXPECTED_RPC');
    }})
   }};
@@ -74,7 +76,13 @@ const type={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs'
   await sellerEntry.page.waitForURL(origin+'/06_EMPLOYEE/?canonical=employee-root');
   await sellerEntry.ctx.close();
   const prepEntry=await make('prepare',360,'/employee/');
-  await prepEntry.page.waitForURL(origin+'/06_EMPLOYEE/?canonical=employee-root');
+  await prepEntry.page.waitForURL(origin+'/pos/pha-che/');
+  assert.equal(await prepEntry.page.getByRole('link',{name:'Bán hàng'}).count(),0);
+  await prepEntry.page.getByText(/Trà sữa.+Ít đá/).waitFor();
+  await prepEntry.page.getByRole('button',{name:'Bắt đầu pha'}).click();
+  await prepEntry.page.getByRole('button',{name:'Báo đã pha'}).click();
+  await prepEntry.page.getByRole('button',{name:'Đã giao khách'}).click();
+  await prepEntry.page.getByText('Chưa có đơn thử chờ pha.').waitFor();
   await prepEntry.ctx.close();
   console.log('PASS: native POS mobile and desktop, cash retry, prep denied, signed-out blocked, employee entry and exit');
  }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
