@@ -76,13 +76,13 @@ $$;
 
 create function coffee_inventory_trial.parse_stock_lines(p jsonb, mode text)
 returns table(sku text,qty bigint,damaged bigint) language plpgsql stable set search_path='' as $$
-declare v jsonb; code text; q bigint; d bigint; seen text[]:='{}';
+declare v jsonb; v_code text; q bigint; d bigint; seen text[]:='{}';
 begin
  if jsonb_typeof(p) is distinct from 'array' then raise exception 'INV_BAD_LINES';end if;
  if jsonb_array_length(p) not between 1 and 100 then raise exception 'INV_BAD_LINES';end if;
  for v in select value from jsonb_array_elements(p) loop
-   code:=v->>'sku';
-   if code is null or code=any(seen) or not exists(select 1 from coffee_inventory_trial.items i where i.code=code)
+   v_code:=v->>'sku';
+   if v_code is null or v_code=any(seen) or not exists(select 1 from coffee_inventory_trial.items i where i.code=v_code)
    then raise exception 'INV_SKU_OR_DUPLICATE';end if;
    if mode='TRANSFER_RECEIPT' then
      if jsonb_typeof(v->'good') is distinct from 'number' or (v->>'good') !~ '^[0-9]{1,9}$'
@@ -95,7 +95,7 @@ begin
      then raise exception 'INV_BAD_INTEGER'; end if;
      q:=(v->>'qty')::bigint;d:=0;
    end if;
-   seen:=array_append(seen,code);return query select code,q,d;
+   seen:=array_append(seen,v_code);return query select v_code,q,d;
  end loop;
 end;
 $$;

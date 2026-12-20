@@ -37,3 +37,5 @@ jobs:
           test "$PGDATABASE" = coffee_inventory_qa
           if ! command -v psql >/dev/null; then sudo apt-get update && sudo apt-get install -y postgresql-client; fi
           psql -X -v ON_ERROR_STOP=1 -f 09_QA/coffee-inventory-trial/isolation.test.sql
+      - name: Concurrent duplicate POS event consumes exactly once
+        run: bash 09_QA/coffee-inventory-trial/replay-race.sh
