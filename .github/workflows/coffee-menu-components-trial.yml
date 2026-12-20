@@ -41,3 +41,5 @@ jobs:
             psql -X -v ON_ERROR_STOP=1 -f "09_QA/coffee-pos-integrated/$file"
           done
           psql -X -v ON_ERROR_STOP=1 -f 09_QA/coffee-menu-components/isolation.test.sql
+      - name: Two-session idempotent and four-branch topping edit
+        run: bash 09_QA/coffee-menu-components/replay-race.sh

@@ -95,12 +95,12 @@ revoke all on function coffee_pos_native_v1.project_components(uuid[],text,text)
 
 create function coffee_pos_native_v1.menu_components(p_branch uuid,p_op text,p_payload jsonb)
 returns jsonb language plpgsql security definer set search_path='' set lock_timeout='3s' as $$
-declare bs uuid[]; main uuid; actor uuid:=auth.uid(); op text:=upper(btrim(p_op)); req uuid;
+declare bs uuid[]; main uuid; v_actor uuid:=auth.uid(); op text:=upper(btrim(p_op)); req uuid;
  a coffee_pos_native_v1.component_requests%rowtype; cat coffee_pos_native_v1.component_categories%rowtype;
  item_code text; option_code text; title text; category_id uuid; variant_size text; prior_group text; prior_name text;
  amount bigint; ordinal integer; enabled boolean; known boolean; reply jsonb; opts text[]; 
 begin
- if actor is null or p_branch is null then raise exception 'BRANCH_MENU_NOT_ALLOWED';end if;
+ if v_actor is null or p_branch is null then raise exception 'BRANCH_MENU_NOT_ALLOWED';end if;
  bs:=coffee_pos_native_v1.menu_scope(p_branch);
  if cardinality(bs)<>4 then raise exception 'MENU_COMPONENT_SCOPE_NOT_FOUR';end if;
  perform coffee_pos_native_v1.require_menu_scope(bs);
@@ -128,7 +128,7 @@ begin
  if req is null then raise exception 'MENU_COMPONENT_REQUEST_REQUIRED';end if;
  -- Same transaction key as existing shared Menu/Edit photo; all four projections commit or none.
  perform pg_advisory_xact_lock(hashtextextended('coffee-native-menu:'||main::text,0));
- select * into a from coffee_pos_native_v1.component_requests q where q.actor=menu_components.actor and q.request_id=req;
+ select * into a from coffee_pos_native_v1.component_requests q where q.actor=v_actor and q.request_id=req;
  if found then
    if a.operation<>op or a.payload is distinct from p_payload then raise exception 'MENU_COMPONENT_REQUEST_CONFLICT';end if;
    return a.response;
@@ -222,7 +222,7 @@ begin
    end if;
    reply:=reply||jsonb_build_object('sku',item_code);
  end if;
- insert into coffee_pos_native_v1.component_requests values(actor,req,op,p_payload,reply);
+ insert into coffee_pos_native_v1.component_requests values(v_actor,req,op,p_payload,reply);
  return reply;
 end $$;
 revoke all on function coffee_pos_native_v1.menu_components(uuid,text,jsonb) from public,anon,authenticated,service_role;
