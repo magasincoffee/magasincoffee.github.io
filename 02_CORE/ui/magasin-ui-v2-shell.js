@@ -521,7 +521,7 @@
     if (document.body.hasAttribute('data-coffee-menu-host') || config.mode === 'legacy-manager') {
       const menuEntry = document.createElement('script');
       menuEntry.type = 'module';
-      menuEntry.src = '/02_CORE/pos/coffee-menu-in-shell.mjs?v=1';
+      menuEntry.src = '/02_CORE/pos/coffee-menu-in-shell.mjs?v=2';
       document.body.appendChild(menuEntry);
     }
     if (config.role === 'MANAGER') {
