@@ -19,7 +19,7 @@ body[data-magasin-shell-v2] #app{height:calc(100dvh - var(--m-shell-topbar-heigh
 [hidden],iframe[hidden]{display:none!important}
 </style>
 </head>
-<body>
+<body data-coffee-menu-host>
 <main id="routeStatus" role="status" aria-live="polite">
   <div class="route-status">
     <strong>MAGASIN</strong>
@@ -67,7 +67,7 @@ body[data-magasin-shell-v2] #app{height:calc(100dvh - var(--m-shell-topbar-heigh
     }
     await new Promise((resolve,reject)=>{
       const script=document.createElement('script');
-      script.src='/02_CORE/ui/magasin-ui-v2-shell.js?v=20261022-manager-spa-p02';
+      script.src='/02_CORE/ui/magasin-ui-v2-shell.js?v=20261022-manager-spa-p02&coffeeMenu=1';
       script.onload=resolve;
       script.onerror=()=>reject(Error('MANAGER_SHELL_LOAD_FAILED'));
       document.body.appendChild(script);

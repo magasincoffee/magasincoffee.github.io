@@ -6,10 +6,13 @@
 <link rel="stylesheet" href="./sizes.css?v=1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
 <script src="/02_CORE/shared/shared-core-v1.js?v=20261003-sched-ui-009" defer></script>
-<script src="./app.mjs?v=3" type="module"></script></head>
+<script>if(window!==window.top && new URLSearchParams(location.search).get('embedded')==='1')document.documentElement.dataset.embeddedMenu='true';</script>
+<style>html[data-embedded-menu] body>header{display:none}html[data-embedded-menu] #login-embedded:not([hidden]){display:inline-block}</style>
+<script src="./app.mjs?v=4" type="module"></script></head>
 <body><header><strong>MAGASIN Coffee</strong><nav aria-label="Điều hướng"><a href="/pos/">Bán hàng</a>
 <a href="/manager/" id="home-link">Quản lý</a><a href="/03_PLATFORM/01_AUTH/" id="login" hidden>Đăng nhập</a></nav></header>
 <main><div class="top"><h1>Cài menu</h1><span class="pill" id="menu-scope">Danh mục WebApp · Không đổi Sapo</span></div>
+<a id="login-embedded" href="/03_PLATFORM/01_AUTH/" target="_top" hidden>Đăng nhập lại</a>
 <p id="notice" role="status" aria-live="polite">Đang kiểm tra quyền sửa menu…</p>
 <section id="manage" hidden><div class="actions"><label id="menu-branch-label">Chi nhánh <select id="branch"></select></label>
 <button type="button" id="new-item">Thêm món</button></div>
@@ -23,6 +26,6 @@
 <label>Giá (đ) <input id="price" inputmode="numeric" pattern="[0-9]+" required></label>
 <label><input type="checkbox" id="available" checked> Có bán</label>
 <label>Ảnh món <input type="file" id="image-file" accept="image/jpeg,image/png,image/webp"></label><img id="image-preview" alt="Xem trước ảnh món" hidden><small id="image-hint" role="status"></small>
-<div class="actions"><button type="button" id="cancel">Đóng</button><button type="submit" id="save">Lưu món thử</button></div>
+<div class="actions"><button type="button" id="cancel">Đóng</button><button type="submit" id="save">Lưu món</button></div>
 </form></dialog>
 </main></body></html>

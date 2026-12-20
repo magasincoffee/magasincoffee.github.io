@@ -49,6 +49,7 @@
     dashboard: ['Tổng quan cửa hàng', 'Hoạt động và các việc cần xử lý hôm nay'],
     demand: ['Nhu cầu nhân sự', 'Định mức nhân sự cố định trong tuần theo chi nhánh'],
     workforce: ['Xếp lịch', 'Thời gian có thể làm → Lịch nháp → Kiểm tra → Duyệt → Phát hành'],
+    'coffee-menu': ['Cài menu', 'Món, size, giá và ảnh bán hàng'],
     availability: ['Đăng ký lịch làm việc', 'Tổng hợp khả dụng theo tuần và chi nhánh'],
     swap: ['Đổi / Cho ca', 'Kiểm tra và xử lý yêu cầu chuyển ca'],
     attendance: ['Chấm công', 'Kiểm tra giờ công theo lịch đã phát hành'],
@@ -64,6 +65,7 @@
     overview: ['Tổng quan', 'Điều hành hệ thống MAGASIN'],
     attention: ['Cần chú ý', 'Các vấn đề cần theo dõi trên toàn hệ thống'],
     workforce: ['Nhân sự', 'Giám sát lịch và hỗ trợ theo cửa hàng'],
+    'coffee-menu': ['Cài menu', 'Món, size, giá và ảnh bán hàng'],
     availability: ['Đăng ký lịch làm việc', 'Tổng hợp nhân viên đăng ký khả dụng theo chi nhánh'],
     procurement: ['Mua hàng', 'Nhập hàng · công nợ · báo cáo mua hàng'],
     access: ['Phân quyền', 'Quản lý quyền tài khoản nội bộ']
@@ -180,7 +182,7 @@
   };
 
   const setActive = key => {
-    activeKey = key || currentKey();
+    activeKey = document.body.dataset.coffeeMenuOpen === 'true' ? 'coffee-menu' : (key || currentKey());
     document.querySelectorAll('.m-shell-v2-nav__item[data-shell-key]').forEach(node => {
       const active = node.dataset.shellKey === activeKey;
       node.dataset.active = String(active);
@@ -272,7 +274,7 @@
         ? 'href="' + esc(href) + '"'
         : 'href="#" role="button"';
       return '<a class="m-shell-v2-nav__item" ' + attrs +
-        ' data-shell-key="' + esc(key) + '"' +
+        ' data-shell-key="' + esc(key) + '"' + +
         (role === 'MANAGER' ? ' data-shell-view="' + esc(key) + '"' : '') +
         '><span class="m-shell-v2-nav__icon" aria-hidden="true">' + esc(icon) +
         '</span><span>' + esc(text) + '</span></a>';
@@ -394,7 +396,7 @@
 
     shell.querySelectorAll('.m-shell-v2-nav__item[data-shell-key]').forEach(node => {
       node.addEventListener('click', event => {
-        const key = node.dataset.shellKey;
+          const key = node.dataset.shellKey;
       if (config.role === 'MANAGER') {
           event.preventDefault();
           activateManagerView(node.dataset.shellView || key);
@@ -516,6 +518,12 @@
       closeDrawer,
       mountStoreSwitcher
     });
+    if (document.body.hasAttribute('data-coffee-menu-host') || config.mode === 'legacy-manager') {
+      const menuEntry = document.createElement('script');
+      menuEntry.type = 'module';
+      menuEntry.src = '/02_CORE/pos/coffee-menu-in-shell.mjs?v=1';
+      document.body.appendChild(menuEntry);
+    }
     if (config.role === 'MANAGER') {
       const script = document.createElement('script');
       script.src = '/02_CORE/ui/manager-module-router-v1.js?v=20261022-manager-spa-p02';
