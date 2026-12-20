@@ -244,4 +244,7 @@ for(const [name,list] of Object.entries(report.diagnostics)){
 add("diagnostics_expected_navigation_aborts","PASS",JSON.stringify({count:report.ignored_navigation_aborts.length,items:report.ignored_navigation_aborts}));
 fs.writeFileSync(path.join(OUT,"ui2-017-cold-reload-closure-report.json"),JSON.stringify(report,null,2));
 console.log("UI2_017_COLD_RELOAD_CLOSURE="+report.status);
-if(report.status!=="PASS")process.exitCode=1;
+if(report.status!=="PASS"){
+  for(const failure of report.checks.filter(check=>check.status!=="PASS")) console.error("[FAIL] "+failure.name+" — "+failure.detail);
+  process.exitCode=1;
+}
