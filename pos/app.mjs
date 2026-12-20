@@ -19,6 +19,7 @@ const errors={
   INVALID_ITEM:'Món không hợp lệ.',
   INVALID_PAYMENT:'Số tiền không hợp lệ.'
 };
+let photoCache=new Map();
 let sb,profile,branch='',groups=[],cart=[],pending=null,busy=false,current=null,epoch=0;
 function tell(s,bad=false){$('notice').textContent=s;$('notice').dataset.error=String(bad);}
 const key=()=> 'magasin-coffee-pos-v1:'+profile.id+':'+branch;
@@ -59,7 +60,27 @@ function cleanCatalog(data){
   }
   return [...by.values()];
 }
+const photoObserver=new IntersectionObserver(entries=>{
+  for(const entry of entries){
+    if(!entry.isIntersecting)continue;
+    const target=entry.target;photoObserver.unobserve(target);
+    const img=target.querySelector('img');if(!img)return;
+    const store=img.dataset.branch, sku=img.dataset.sku;
+    if(branch!==store||!img.isConnected)continue;
+    if(!photoCache.has(sku)){
+      const update=sb.rpc('coffee_pos_photo_v1',{p_branch:store,p_op:'READ',p_sku:sku})
+        .then(x=>x.error?null:x.data?.jpeg).catch(()=>null);
+      photoCache.set(sku,update);
+    }
+    photoCache.get(sku).then(jpeg=>{
+      if(branch!==store||!img.isConnected||typeof jpeg!=='string'||jpeg.length>36000||!jpeg.startsWith('/9j/'))return;
+      img.onload=()=>{img.hidden=false;};
+      img.src='data:image/jpeg;base64,'+jpeg;
+    });
+  }
+},{rootMargin:'35px'});
 function renderProducts(){
+  photoObserver.disconnect();
   const q=norm($('search').value.trim());
   const category=$('category').value;
   const filtered=groups.filter(g=>(!category||g.group===category)&&norm(g.label).includes(q));
@@ -67,9 +88,15 @@ function renderProducts(){
     const available=g.variants.filter(v=>v.available);
     const btn=button(g.label,()=>openProduct(g));
     btn.disabled=!available.length||Boolean(pending||busy);
+    const image=document.createElement('img');image.alt='';image.hidden=true;
+    image.dataset.branch=branch;image.dataset.sku=g.sku;
+    // Give the observer a visible target even while the image is loading.
+    btn.dataset.branch=branch;btn.dataset.sku=g.sku;
+    btn.prepend(image);
     btn.append(el('small',available.length?'Từ '+money(Math.min(...available.map(v=>v.unit_price))):'Hết món'));
     return btn;
   }));
+  $('products').querySelectorAll('button[data-sku]').forEach(x=>photoObserver.observe(x));
   if(!filtered.length)$('products').append(el('p',groups.length?'Không tìm thấy món.':'Chi nhánh chưa có menu thử.'));
 }
 function showVariant(){
@@ -88,7 +115,7 @@ function openProduct(g){
   showVariant();$('pick').showModal();
 }
 async function loadBranch(id){
-  const version=++epoch;branch=id;groups=[];cart=[];pending=null;$('receipt').hidden=true;$('cash').value='';
+  const version=++epoch;branch=id;groups=[];cart=[];pending=null;photoCache=new Map();$('receipt').hidden=true;$('cash').value='';
   if(!id){renderCart();renderProducts();return;}
   const saved=readSaved();cart=saved.cart;pending=saved.pending;
   if(pending)$('cash').value=String(pending.p_received);

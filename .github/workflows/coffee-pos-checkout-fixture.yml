@@ -54,6 +54,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f 09_QA/coffee-pos-integrated/pos-native-prep.test.sql
           psql -v ON_ERROR_STOP=1 -f 09_QA/coffee-pos-integrated/pos-native-shift.test.sql
           psql -v ON_ERROR_STOP=1 -f 09_QA/coffee-pos-integrated/pos-native-menu.test.sql
+          psql -v ON_ERROR_STOP=1 -f 09_QA/coffee-pos-integrated/pos-native-photo.test.sql
       - name: Browser QA against local POS and synthetic authentication only
         run: |
           set -euo pipefail

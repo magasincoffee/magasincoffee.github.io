@@ -27,6 +27,11 @@ const fixture=(mode)=>`
         unit_price:args.p_price,group_name:args.p_group,available:args.p_available}];return {data:{saved:true}};}
       return {data:{items:window.__menu,overflow:false}};
     }
+    if(name==='coffee_pos_photo_v1'){
+      if(args.p_op==='SAVE'){if(typeof args.p_jpeg!=='string'||!args.p_jpeg.startsWith('/9j/'))throw Error('BAD_PHOTO');window.__menuPhoto=args.p_jpeg;return {data:{saved:true}};}
+      const c=document.createElement('canvas');c.width=16;c.height=16;c.getContext('2d').fillRect(0,0,16,16);
+      return {data:{jpeg:window.__menuPhoto||c.toDataURL('image/jpeg').split(',')[1]}};
+    }
     throw Error('UNEXPECTED_RPC');
    }})
   }};
@@ -62,6 +67,7 @@ const type={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs'
   }
   for(const width of [360,1280]){
    const {ctx,page}=await make('cashier',width);
+   await page.locator('#products img:not([hidden])').first().waitFor();
    await page.getByRole('button',{name:/Trà sữa/}).click();
    await page.getByRole('checkbox',{name:/Trân châu/}).check();
    await page.getByRole('button',{name:'Thêm vào giỏ'}).click();
@@ -118,8 +124,15 @@ const type={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs'
   await editor.page.getByLabel('Nhóm món').fill('Trà sữa');
   await editor.page.getByLabel('Size',{exact:true}).fill('L');
   await editor.page.getByLabel('Giá (đ)').fill('45000');
+  const png=await editor.page.evaluate(()=>{
+    const c=document.createElement('canvas');c.width=20;c.height=30;c.getContext('2d').fillRect(0,0,20,30);
+    return c.toDataURL('image/png').split(',')[1];
+  });
+  await editor.page.locator('#image-file').setInputFiles({name:'photo-test.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+  await editor.page.getByAltText('Xem trước ảnh món').waitFor();
   await editor.page.getByRole('button',{name:'Lưu món thử'}).click();
   await editor.page.getByText('45.000 đ · Đang bán').waitFor();
+  assert.equal(await editor.page.evaluate(()=>typeof window.__menuPhoto==='string'&&window.__menuPhoto.startsWith('/9j/')),true);
   await editor.page.getByRole('button',{name:'Sửa món'}).click();
   await editor.page.getByLabel('Có bán').uncheck();
   await editor.page.getByRole('button',{name:'Lưu món thử'}).click();

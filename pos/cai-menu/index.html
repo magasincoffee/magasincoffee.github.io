@@ -20,6 +20,7 @@
 <label>Size <input id="size" maxlength="24" pattern="[a-zA-Z0-9_\-]{1,24}" required></label>
 <label>Giá (đ) <input id="price" inputmode="numeric" pattern="[0-9]+" required></label>
 <label><input type="checkbox" id="available" checked> Có bán</label>
+<label>Ảnh món <input type="file" id="image-file" accept="image/jpeg,image/png,image/webp"></label><img id="image-preview" alt="Xem trước ảnh món" hidden><small id="image-hint" role="status"></small>
 <div class="actions"><button type="button" id="cancel">Đóng</button><button type="submit" id="save">Lưu món thử</button></div>
 </form></dialog>
 </main></body></html>
