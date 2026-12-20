@@ -5,11 +5,15 @@ on:
     paths:
       - '09_QA/people-shift/scheduling-533-ranked/**'
       - '.github/workflows/scheduling-533-ranked-pg17.yml'
+      - '.github/workflows/people-shift-tests.yml'
+      - '.github/workflows/ui2-cross-role-tests.yml'
   pull_request:
     branches: ['fix/533-v2-ft8-priority-preview']
     paths:
       - '09_QA/people-shift/scheduling-533-ranked/**'
       - '.github/workflows/scheduling-533-ranked-pg17.yml'
+      - '.github/workflows/people-shift-tests.yml'
+      - '.github/workflows/ui2-cross-role-tests.yml'
   workflow_dispatch:
 permissions:
   contents: read
