@@ -1,0 +1,72 @@
+// Browser QA against the staged native POS. No real Supabase/Sapo calls.
+const { chromium } = require('playwright');
+const { createServer } = require('node:http');
+const { readFile, stat } = require('node:fs/promises');
+const assert = require('node:assert/strict');
+const { join,resolve,extname }=require('node:path');
+const root=resolve(process.env.QA_REPO_ROOT||join(__dirname,'../..'));
+const actor='10000000-0000-0000-0000-000000000001',branch='20000000-0000-0000-0000-000000000001';
+const fixture=(mode)=>`
+  window.__requests=[];
+  window.MAGASIN_CORE={supabase:{
+   requireActive:async()=>{if(${JSON.stringify(mode)}==='signedout') throw Error('not signed in'); return {id:${JSON.stringify(actor)},role:'STAFF',status:'ACTIVE'};},
+   get:()=>({auth:{getUser:async()=>({data:{user:{id:${JSON.stringify(actor)}}}})},rpc:async(name,args)=>{
+    if(name==='coffee_pos_my_access_v1') return {data:[{actor_id:${JSON.stringify(actor)},branch_id:${JSON.stringify(branch)},branch_name:'CN thử',permissions:${JSON.stringify(mode==="prepare"?["PREPARE"]:["SELL"])} }]};
+    if(name==='coffee_pos_catalog_v1')return {data:[{sku:'ts',label:'Trà sữa',size:'L',unit_price:45000,available:true,toppings:[{id:'pearl',name:'Trân châu',price:7000}]}]};
+    if(name==='coffee_pos_checkout_cash_v1'){window.__requests.push(args);if(window.__requests.length===1)throw Error('simulated lost response');return {data:{id:'TEST-001',branch:${JSON.stringify(branch)},total:52000,change:8000}};}
+    throw Error('UNEXPECTED_RPC');
+   }})
+  }};
+`;
+const type={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript'};
+(async()=>{
+ const server=createServer(async(req,res)=>{
+  try{
+   const path=new URL(req.url,'http://127.0.0.1').pathname;
+   const file=resolve(root,'.'+path+(path.endsWith('/')?'index.html':''));
+   if(!file.startsWith(root+'/')||!(await stat(file)).isFile())throw Error('file');
+   res.setHeader('Content-Type',(type[extname(file)]||'text/plain')+'; charset=utf-8');
+   res.end(await readFile(file));
+  } catch{res.statusCode=404;res.end('not found');}
+ });
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const origin='http://127.0.0.1:'+server.address().port;
+ const executablePath=process.env.CHROMIUM_PATH;
+ let browser;
+ try{
+  browser=await chromium.launch({headless:true,...(executablePath?{executablePath}:{}),args:['--no-sandbox']});
+  async function make(mode,width){
+   const ctx=await browser.newContext({viewport:{width,height:780}});
+   await ctx.route('**/*',async route=>{
+    const u=new URL(route.request().url());
+    if(u.origin!==origin){
+      assert.equal(u.hostname,'cdn.jsdelivr.net');return route.fulfill({body:'',contentType:'text/javascript'});
+    }
+    if(u.pathname==='/02_CORE/shared/shared-core-v1.js')return route.fulfill({body:fixture(mode),contentType:'text/javascript'});
+    return route.continue();
+   });
+   const page=await ctx.newPage();await page.goto(origin+'/pos/');return {ctx,page};
+  }
+  for(const width of [360,1280]){
+   const {ctx,page}=await make('cashier',width);
+   await page.getByRole('button',{name:/Trà sữa/}).click();
+   await page.getByRole('checkbox',{name:/Trân châu/}).check();
+   await page.getByRole('button',{name:'Thêm vào giỏ'}).click();
+   assert.equal(await page.locator('#total').textContent(),'52.000 đ');
+   await page.getByLabel(/Tiền khách đưa/).fill('60000');
+   await page.getByRole('button',{name:'Lưu đơn tiền mặt thử'}).click();
+   await page.getByRole('button',{name:'Kiểm tra lại đơn vừa gửi'}).click();
+   await page.getByText('Tổng: 52.000 đ · Tiền thối: 8.000 đ').waitFor();
+   const req=await page.evaluate(()=>window.__requests);
+   assert.equal(req.length,2);assert.deepEqual(req[0],req[1]);assert.equal(req[0].p_branch,branch);
+   assert.equal(req[0].p_lines[0].toppings[0],'pearl');
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true);
+   await ctx.close();
+  }
+  for(const [mode,notice] of [['prepare','Tài khoản chưa được cấp quyền'],['signedout','Chưa xác minh được phiên']]){
+   const {ctx,page}=await make(mode,360);await page.getByText(notice,{exact:false}).waitFor();
+   assert.equal(await page.getByRole('button',{name:'Lưu đơn tiền mặt thử'}).count(),0);await ctx.close();
+  }
+  console.log('PASS: native POS browser, mobile + desktop, cash retry, prep denied, signed-out blocked');
+ }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
+})().catch(e=>{console.error(e);process.exitCode=1;});

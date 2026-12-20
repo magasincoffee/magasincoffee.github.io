@@ -51,3 +51,10 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f 09_QA/coffee-pos-integrated/checkout-fixture.test.sql
           psql -v ON_ERROR_STOP=1 -f 09_QA/coffee-pos-integrated/pos-actor-access.test.sql
           psql -v ON_ERROR_STOP=1 -f 09_QA/coffee-pos-integrated/pos-native-cash.test.sql
+      - name: Browser QA against local POS and synthetic authentication only
+        run: |
+          set -euo pipefail
+          qa="${RUNNER_TEMP}/coffee-pos-browser"
+          npm install --prefix "$qa" --no-audit --no-fund --ignore-scripts playwright@1.55.0
+          "$qa/node_modules/.bin/playwright" install --with-deps chromium
+          NODE_PATH="$qa/node_modules" node 09_QA/coffee-pos-integrated/pos-native-browser.cjs
