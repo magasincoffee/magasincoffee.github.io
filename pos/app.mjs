@@ -102,10 +102,60 @@ async function loadBranch(id){
     if(epoch===version)tell('Chưa đọc được danh mục thử của chi nhánh này.',true);
   }
 }
+function receiptImage(r){
+  const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d');
+  if(!ctx||!Array.isArray(r.items)||r.items.length>50)throw Error('receipt image');
+  const w=660, margin=36, labelMax=405;
+  function lines(str,max){
+    const result=[];let line='';
+    for(const c of String(str??'')){
+      if(line&&ctx.measureText(line+c).width>max){result.push(line);line=c;}
+      else line+=c;
+    }
+    if(line)result.push(line);return result;
+  }
+  ctx.font='600 25px system-ui';
+  const list=r.items.map(i=>{
+    ctx.font='600 25px system-ui';const title=lines(i.qty+' × '+i.name,labelMax);
+    ctx.font='400 19px system-ui';const detail=lines([i.size,...(Array.isArray(i.toppings)?i.toppings.map(t=>t.name):[]),i.note].filter(Boolean).join(' · '),labelMax);
+    return {title,detail,amount:i.amount,h:Math.max(63,title.length*31+detail.length*25+18)};
+  });
+  canvas.width=w;canvas.height=365+list.reduce((n,x)=>n+x.h,0);
+  ctx.fillStyle='#fffdf5';ctx.fillRect(0,0,w,canvas.height);
+  ctx.fillStyle='#184733';ctx.fillRect(0,0,w,9);
+  function write(s,x,y,weight=500,size=23,align='left',color='#183c2c'){
+    ctx.font=weight+' '+size+'px system-ui';ctx.textAlign=align;ctx.fillStyle=color;ctx.fillText(String(s),x,y);
+  }
+  function divider(y){ctx.strokeStyle='#d4dfd4';ctx.beginPath();ctx.moveTo(margin,y);ctx.lineTo(w-margin,y);ctx.stroke();}
+  write('MAGASIN COFFEE',margin,63,800,35);
+  write('PHIẾU BÁN HÀNG THỬ',margin,100,700,22);
+  const day=new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Ho_Chi_Minh'});
+  if(Number.isFinite(Date.parse(r.created_at)))write(day.format(new Date(r.created_at)),margin,140);
+  write('Mã '+String(r.id).slice(-8).toUpperCase(),w-margin,140,650,20,'right');
+  divider(163);let y=177;
+  for(const row of list){
+    row.title.forEach((line,i)=>write(line,margin,y+25+i*31,600,25));
+    row.detail.forEach((line,i)=>write(line,margin,y+25+row.title.length*31+i*25,400,19,'left','#4f655a'));
+    write(money(row.amount),w-margin,y+25,650,24,'right');y+=row.h;divider(y);
+  }
+  write('Tổng thanh toán',margin,y+48,750,27);
+  write(money(r.total),w-margin,y+48,800,30,'right');
+  write('Tiền khách đưa (thử)',margin,y+87);write(money(r.received),w-margin,y+87,650,24,'right');
+  write('Tiền thối',margin,y+121);write(money(r.change),w-margin,y+121,650,24,'right');
+  write('Chỉ kiểm thử · Không có giao dịch thật',margin,y+163,550,21,'left','#52675a');
+  return canvas.toDataURL('image/png');
+}
+function saveReceipt(r){
+  try{
+    const a=document.createElement('a');
+    a.href=receiptImage(r);a.download='MAGASIN-Coffee-Phieu-Thu-'+String(r.id).slice(-8)+'.png';
+    document.body.append(a);a.click();a.remove();
+  }catch{tell('Không xuất được ảnh phiếu. Đơn thử vẫn đã lưu.',true);}
+}
 function showReceipt(r){
   const node=$('receipt');
   node.replaceChildren(el('h3','Đã lưu phiếu thử'),el('p','Mã phiếu: '+r.id),
-    el('p','Tổng: '+money(r.total)+' · Tiền thối: '+money(r.change)));
+    el('p','Tổng: '+money(r.total)+' · Tiền thối: '+money(r.change)),button('Lưu ảnh phiếu thử',()=>saveReceipt(r)));
   node.hidden=false;
 }
 async function pay(e){

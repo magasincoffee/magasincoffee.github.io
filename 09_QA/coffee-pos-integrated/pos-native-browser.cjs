@@ -13,7 +13,7 @@ const fixture=(mode)=>`
    get:()=>({auth:{getUser:async()=>({data:{user:{id:${JSON.stringify(actor)}}}})},rpc:async(name,args)=>{
     if(name==='coffee_pos_my_access_v1') return {data:[{actor_id:${JSON.stringify(actor)},branch_id:${JSON.stringify(branch)},branch_name:'CN thử',permissions:${JSON.stringify(mode==="prepare"?["PREPARE"]:mode==="manager"?["CLOSE_SHIFT"]:["SELL"])} }]};
     if(name==='coffee_pos_catalog_v1')return {data:[{sku:'ts',label:'Trà sữa',size:'L',unit_price:45000,available:true,toppings:[{id:'pearl',name:'Trân châu',price:7000}]}]};
-    if(name==='coffee_pos_checkout_cash_v1'){window.__requests.push(args);if(window.__requests.length===1)throw Error('simulated lost response');return {data:{id:'TEST-001',branch:${JSON.stringify(branch)},total:52000,change:8000}};}
+    if(name==='coffee_pos_checkout_cash_v1'){window.__requests.push(args);if(window.__requests.length===1)throw Error('simulated lost response');return {data:{id:'TEST-001',branch:${JSON.stringify(branch)},total:52000,received:60000,change:8000,created_at:'2026-12-20T03:00:00Z',items:[{qty:1,name:'Trà sữa',size:'L',amount:52000,toppings:[{name:'Trân châu'}],note:'Ít đá'}]}};}
     if(name==='coffee_pos_prep_list_v1') return {data:{orders:window.__stage==='HANDED_OFF'?[]:[{order_id:'30000000-0000-0000-0000-000000000001',stage:window.__stage,created_at:'2026-12-20T03:00:00Z',items:[{name:'Trà sữa',size:'L',qty:1,toppings:['Trân châu'],note:'Ít đá'}]}],overflow:false}};
     if(name==='coffee_pos_prep_step_v1'){if(args.p_expected!==window.__stage)throw Error('fixture stage');window.__stage=args.p_next;return {data:{stage:window.__stage}};}
     if(name==='coffee_pos_shift_v1'){
@@ -65,6 +65,9 @@ const type={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs'
    await page.getByRole('button',{name:'Lưu đơn tiền mặt thử'}).click();
    await page.getByRole('button',{name:'Kiểm tra lại đơn vừa gửi'}).click();
    await page.getByText('Tổng: 52.000 đ · Tiền thối: 8.000 đ').waitFor();
+   const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Lưu ảnh phiếu thử'}).click()]);
+   assert.match(download.suggestedFilename(),/\.png$/);
+   const bytes=await readFile(await download.path());assert.equal(bytes.subarray(1,4).toString('ascii'),'PNG');
    const req=await page.evaluate(()=>window.__requests);
    assert.equal(req.length,2);assert.deepEqual(req[0],req[1]);assert.equal(req[0].p_branch,branch);
    assert.equal(req[0].p_lines[0].toppings[0],'pearl');
