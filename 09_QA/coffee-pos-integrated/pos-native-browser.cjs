@@ -71,11 +71,9 @@ const type={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs'
   for(const [mode,width] of [['owner',1280],['manager',360],['manager-ungranted',1280]]){
    const {ctx,page}=await make(mode,width,'/menu-shell-fixture/');
    const entry=page.locator('[data-shell-key="coffee-menu"]');
-   await entry.waitFor({state:'attached'});
    if(mode==='manager-ungranted'){
-    await page.locator('[data-shell-key="coffee-menu"][data-permission-checked="true"]').waitFor({state:'attached'});
-    assert.equal(await entry.isVisible(),false);
-    assert.equal(await entry.getAttribute('hidden'),'');
+    await page.locator('#magasinUiV2Shell[data-coffee-menu-permission-checked="true"]').waitFor({state:'attached'});
+    assert.equal(await entry.count(),0);
     assert.equal(await page.locator('iframe.magasin-coffee-menu-frame').count(),0);
    }else{
     if(width<1024)await page.getByRole('button',{name:'Mở điều hướng',exact:true}).click();

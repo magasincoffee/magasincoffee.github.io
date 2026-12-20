@@ -274,7 +274,7 @@
         ? 'href="' + esc(href) + '"'
         : 'href="#" role="button"';
       return '<a class="m-shell-v2-nav__item" ' + attrs +
-        ' data-shell-key="' + esc(key) + '"' + (key === 'coffee-menu' ? ' hidden style="display:none!important"' : '') +
+        ' data-shell-key="' + esc(key) + '"' + +
         (role === 'MANAGER' ? ' data-shell-view="' + esc(key) + '"' : '') +
         '><span class="m-shell-v2-nav__icon" aria-hidden="true">' + esc(icon) +
         '</span><span>' + esc(text) + '</span></a>';
@@ -320,7 +320,6 @@
         '</div>' +
         '<nav class="m-shell-v2-nav">' +
           buildNavGroup('Chính', nav.primary) +
-          buildNavGroup('', [['coffee-menu', '☷', 'Cài menu', '/pos/cai-menu/']]) +
           (config.role === 'MANAGER' ? nav.groups.map(buildManagerDisclosure).join('') : '') +
         '</nav>' +
         '<div class="m-shell-v2-sidebar__footer">' +
@@ -398,7 +397,6 @@
     shell.querySelectorAll('.m-shell-v2-nav__item[data-shell-key]').forEach(node => {
       node.addEventListener('click', event => {
           const key = node.dataset.shellKey;
-        if (key === 'coffee-menu') { event.preventDefault(); return; }
       if (config.role === 'MANAGER') {
           event.preventDefault();
           activateManagerView(node.dataset.shellView || key);

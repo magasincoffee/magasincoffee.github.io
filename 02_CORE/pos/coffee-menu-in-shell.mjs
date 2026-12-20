@@ -3,7 +3,7 @@ import { resolveCoffeePosAccess } from './pos-actor-access.mjs';
 // Use the current role shell and its session. The embedded editor still verifies all permissions.
 const nav = window.MAGASIN_UI_V2_SHELL;
 const root = document.getElementById('magasinUiV2Shell');
-const entry = root?.querySelector('[data-shell-key="coffee-menu"]');
+let entry;
 const shortcuts = [...document.querySelectorAll('[data-open-coffee-menu]')];
 let frame, previous, inert = [];
 function leave() {
@@ -40,7 +40,7 @@ function open(event) {
   nav.setActive('coffee-menu');
   frame.focus();
 }
-if (entry && ['OWNER','MANAGER'].includes(nav?.role)) {
+if (root && ['OWNER','MANAGER'].includes(nav?.role)) {
   // A Scheduling host already owns the visible shell; its legacy child must not duplicate it.
   const nested = window !== window.top && /^\/manager\/scheduling\/?$/i.test(window.top.location.pathname);
   if (!nested) {
@@ -50,8 +50,12 @@ if (entry && ['OWNER','MANAGER'].includes(nav?.role)) {
       if (profile.role === (nav.role === 'OWNER' ? 'OWNER' : 'STORE_MANAGER')) {
         const access = await resolveCoffeePosAccess({sb:core.supabase.get(),profile,requestedView:'menu'});
         if (access.branches.some(b => b.permissions.includes('MANAGE_MENU'))) {
-          entry.removeAttribute('style');
-          entry.hidden = false;
+          entry = document.createElement('a');
+          entry.className = 'm-shell-v2-nav__item';
+          entry.href = '/pos/cai-menu/';
+          entry.dataset.shellKey = 'coffee-menu';
+          entry.innerHTML = '<span class="m-shell-v2-nav__icon" aria-hidden="true">☷</span><span>Cài menu</span>';
+          root.querySelector('.m-shell-v2-nav__items').append(entry);
           entry.addEventListener('click', open);
           for (const shortcut of shortcuts) { shortcut.hidden = false; shortcut.addEventListener('click', open); }
           root.addEventListener('click', event => {
@@ -62,6 +66,6 @@ if (entry && ['OWNER','MANAGER'].includes(nav?.role)) {
         }
       }
     } catch { /* keep all entry points hidden if authorization cannot be verified */ }
-    entry.dataset.permissionChecked = 'true';
+    root.dataset.coffeeMenuPermissionChecked = 'true';
   }
 }
