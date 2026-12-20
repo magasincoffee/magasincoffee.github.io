@@ -7,11 +7,11 @@ const { join,resolve,extname }=require('node:path');
 const root=resolve(process.env.QA_REPO_ROOT||join(__dirname,'../..'));
 const actor='10000000-0000-0000-0000-000000000001',branch='20000000-0000-0000-0000-000000000001';
 const fixture=(mode)=>`
-  window.__requests=[];window.__stage='QUEUED';window.__shift=false;
+  window.__requests=[];window.__stage='QUEUED';window.__shift=false;window.__menu=[];
   window.MAGASIN_CORE={supabase:{
    requireActive:async()=>{if(${JSON.stringify(mode)}==='signedout') throw Error('not signed in'); return {id:${JSON.stringify(actor)},role:${JSON.stringify(mode==='manager'?'STORE_MANAGER':'STAFF')},status:'ACTIVE'};},
    get:()=>({auth:{getUser:async()=>({data:{user:{id:${JSON.stringify(actor)}}}})},rpc:async(name,args)=>{
-    if(name==='coffee_pos_my_access_v1') return {data:[{actor_id:${JSON.stringify(actor)},branch_id:${JSON.stringify(branch)},branch_name:'CN thử',permissions:${JSON.stringify(mode==="prepare"?["PREPARE"]:mode==="manager"?["CLOSE_SHIFT"]:["SELL"])} }]};
+    if(name==='coffee_pos_my_access_v1') return {data:[{actor_id:${JSON.stringify(actor)},branch_id:${JSON.stringify(branch)},branch_name:'CN thử',permissions:${JSON.stringify(mode==="prepare"?["PREPARE"]:mode==="manager"?["CLOSE_SHIFT","MANAGE_MENU"]:["SELL"])} }]};
     if(name==='coffee_pos_catalog_v1')return {data:[{sku:'ts',label:'Trà sữa',size:'L',unit_price:45000,available:true,toppings:[{id:'pearl',name:'Trân châu',price:7000}]}]};
     if(name==='coffee_pos_checkout_cash_v1'){window.__requests.push(args);if(window.__requests.length===1)throw Error('simulated lost response');return {data:{id:'TEST-001',branch:${JSON.stringify(branch)},total:52000,received:60000,change:8000,created_at:'2026-12-20T03:00:00Z',items:[{qty:1,name:'Trà sữa',size:'L',amount:52000,toppings:[{name:'Trân châu'}],note:'Ít đá'}]}};}
     if(name==='coffee_pos_prep_list_v1') return {data:{orders:window.__stage==='HANDED_OFF'?[]:[{order_id:'30000000-0000-0000-0000-000000000001',stage:window.__stage,created_at:'2026-12-20T03:00:00Z',items:[{name:'Trà sữa',size:'L',qty:1,toppings:['Trân châu'],note:'Ít đá'}]}],overflow:false}};
@@ -21,6 +21,11 @@ const fixture=(mode)=>`
       if(args.p_action==='OPEN'){if(args.p_amount!==200000) throw Error('BAD_OPEN');window.__shift=true;return {data:{...st,open:true}};}
       if(args.p_action==='CLOSE'){if(args.p_amount!==244000||args.p_note!=='Thử lệch') throw Error('BAD_CLOSE');window.__shift=false;return {data:{id:st.id,difference:-1000}};}
       return {data:st};
+    }
+    if(name==='coffee_pos_menu_manage_v1'){
+      if(args.p_op==='SAVE'){window.__menu=[{sku:args.p_sku,size:args.p_size,label:args.p_label,
+        unit_price:args.p_price,group_name:args.p_group,available:args.p_available}];return {data:{saved:true}};}
+      return {data:{items:window.__menu,overflow:false}};
     }
     throw Error('UNEXPECTED_RPC');
    }})
@@ -106,6 +111,23 @@ const type={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs'
   const cashierShift=await make('cashier',360,'/pos/chot-ca/');
   await cashierShift.page.getByText('Tài khoản chưa có quyền mở/chốt ca thử.').waitFor();
   await cashierShift.ctx.close();
+  const editor=await make('manager',360,'/pos/cai-menu/');
+  await editor.page.getByRole('button',{name:'Thêm món'}).click();
+  await editor.page.getByLabel('Mã món').fill('tra-sua');
+  await editor.page.getByLabel('Tên món').fill('Trà sữa thử');
+  await editor.page.getByLabel('Nhóm món').fill('Trà sữa');
+  await editor.page.getByLabel('Size',{exact:true}).fill('L');
+  await editor.page.getByLabel('Giá (đ)').fill('45000');
+  await editor.page.getByRole('button',{name:'Lưu món thử'}).click();
+  await editor.page.getByText('45.000 đ · Đang bán').waitFor();
+  await editor.page.getByRole('button',{name:'Sửa món'}).click();
+  await editor.page.getByLabel('Có bán').uncheck();
+  await editor.page.getByRole('button',{name:'Lưu món thử'}).click();
+  await editor.page.getByText('45.000 đ · Đã ẩn').waitFor();
+  await editor.ctx.close();
+  const cashierMenu=await make('cashier',360,'/pos/cai-menu/');
+  await cashierMenu.page.getByText('Tài khoản chưa có quyền sửa menu thử.').waitFor();
+  await cashierMenu.ctx.close();
   console.log('PASS: native POS mobile and desktop, cash retry, prep denied, signed-out blocked, employee entry and exit');
  }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

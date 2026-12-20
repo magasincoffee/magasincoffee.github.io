@@ -54,14 +54,15 @@ function cleanCatalog(data){
        !Number.isSafeInteger(row.unit_price)||row.unit_price<0||typeof row.available!=='boolean'||!Array.isArray(row.toppings)||
        row.toppings.some(t=>!t||typeof t.name!=='string'||typeof t.id!=='string'||!Number.isSafeInteger(t.price)||t.price<0))
       throw Error('bad catalog');
-    if(!by.has(row.sku))by.set(row.sku,{sku:row.sku,label:row.label,variants:[]});
+    if(!by.has(row.sku))by.set(row.sku,{sku:row.sku,label:row.label,group:typeof row.group_name==='string'?row.group_name:'Khác',variants:[]});
     by.get(row.sku).variants.push(row);
   }
   return [...by.values()];
 }
 function renderProducts(){
   const q=norm($('search').value.trim());
-  const filtered=groups.filter(g=>norm(g.label).includes(q));
+  const category=$('category').value;
+  const filtered=groups.filter(g=>(!category||g.group===category)&&norm(g.label).includes(q));
   $('products').replaceChildren(...filtered.map(g=>{
     const available=g.variants.filter(v=>v.available);
     const btn=button(g.label,()=>openProduct(g));
@@ -96,7 +97,9 @@ async function loadBranch(id){
     const r=await sb.rpc('coffee_pos_catalog_v1',{p_branch:id});
     if(epoch!==version)return;
     if(r.error)throw Error('catalog');
-    groups=cleanCatalog(r.data);renderProducts();
+    groups=cleanCatalog(r.data);
+    $('category').replaceChildren(new Option('Tất cả nhóm',''),...[...new Set(groups.map(g=>g.group))].sort((a,b)=>a.localeCompare(b,'vi')).map(g=>new Option(g,g)));
+    renderProducts();
     tell(pending?'Có yêu cầu đang chờ đối chiếu. Bấm kiểm tra lại để tránh tạo đơn trùng.':'Chỉ dùng món và tiền mẫu. Không nhận tiền thật tại màn hình này.');
   }catch{
     if(epoch===version)tell('Chưa đọc được danh mục thử của chi nhánh này.',true);
@@ -198,6 +201,7 @@ async function start(){
     if(profile.role==='OWNER'){nav.href='/owner/';nav.textContent='Quản lý';}
     if(profile.role==='STORE_MANAGER'){nav.href='/manager/';nav.textContent='Quản lý';}
     const access=await resolveCoffeePosAccess({sb,profile,requestedView:'sell'});
+    $('menu-link').hidden=!access.branches.some(b=>b.permissions.includes('MANAGE_MENU'));
     $('shift-link').hidden=!access.branches.some(b=>b.permissions.includes('CLOSE_SHIFT'));
     $('prep-link').hidden=!access.branches.some(b=>b.permissions.includes('PREPARE'));
     const choices=access.branches.filter(b=>b.permissions.includes('SELL'));
@@ -209,6 +213,7 @@ async function start(){
     $('sale').hidden=false;
     $('branch').addEventListener('change',()=>loadBranch($('branch').value));
     $('search').addEventListener('input',renderProducts);
+    $('category').addEventListener('change',renderProducts);
     $('size').addEventListener('change',showVariant);
     $('cancel').addEventListener('click',()=>$('pick').close());
     $('configure').addEventListener('submit',e=>{
