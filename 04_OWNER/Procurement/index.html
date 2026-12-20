@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="/02_CORE/ui/magasin-owner-drilldown-v1.css?v=20260927-ui2-015">
 <script defer src="/02_CORE/ui/magasin-ui-v2-shell.js?v=20260925-ui2-004"></script>
 <script defer src="/02_CORE/ui/magasin-owner-drilldown-v1.js?v=20260927-ui2-015"></script>
+<style>.owner-module-actions[hidden]{display:none!important}</style>
 </head>
 <body data-magasin-ui-v2 data-magasin-shell-v2 data-magasin-shell-role="owner" data-magasin-shell-mode="standalone" data-magasin-shell-current="procurement">
 <div id="loading" class="denied"><h2>Đang mở hệ thống…</h2><p class="muted">Đang kiểm tra tài khoản và dữ liệu kế toán.</p></div>
@@ -23,12 +24,12 @@
   <section class="owner-module-context" data-owner-module-context="procurement" aria-labelledby="procurementContextTitle">
     <div class="owner-module-context__row">
       <div>
-        <span class="owner-module-eyebrow">OWNER WORKSPACE · PROCUREMENT</span>
+        <span class="owner-module-eyebrow">KẾ TOÁN MUA HÀNG</span>
         <h1 id="procurementContextTitle" class="owner-module-title">Mua hàng & công nợ</h1>
-        <p class="owner-module-copy">Đơn nhập, hàng hóa, nhà cung cấp, công nợ và báo cáo mua hàng trên đúng workflows kế toán hiện hữu. Không phải Finance runtime.</p>
-        <div class="owner-module-meta"><span id="userName" class="owner-module-pill">Đang xác thực…</span><span class="owner-module-pill">Canonical route: /nhap-hang/</span><span class="owner-module-pill">Accounting authority unchanged</span></div>
+        <p class="owner-module-copy">Theo dõi đơn nhập, nhà cung cấp, công nợ và báo cáo mua hàng.</p>
+        <div class="owner-module-meta"><span id="userName" class="owner-module-pill">Đang xác thực…</span></div>
       </div>
-      <div class="owner-module-actions"><a href="/04_OWNER/">← Overview</a><a href="/04_OWNER/ControlTower/">Attention Center</a></div>
+      <div class="owner-module-actions" data-procurement-owner-links hidden><a href="/04_OWNER/">← Tổng quan chủ cửa hàng</a><a href="/04_OWNER/ControlTower/">Việc cần chú ý</a></div>
     </div>
     <button id="logoutBtn" type="button" hidden>Đăng xuất</button>
   </section>
@@ -68,7 +69,7 @@
 <dialog id="orderDialog"><form method="dialog" id="orderForm"><div class="modal-head"><div><h3 id="orderTitle">Tạo đơn nhập</h3><div class="hint">Giá *ĐỊNH GIÁ chỉ là gợi ý. Kế toán vẫn nhập đúng giá hóa đơn thực tế.</div></div><button type="button" class="close" data-close="orderDialog">×</button></div><div class="modal-body"><input type="hidden" id="orderId"><div class="order-context"><div class="form-grid"><div class="field"><label>Ngày nhập *</label><input type="date" id="orderDate" required></div><div class="field"><label>Nhà cung cấp *</label><select id="orderSupplier" required></select></div><div class="field"><label>Số hóa đơn / chứng từ</label><input id="orderInvoice" autocomplete="off"></div><div class="field"><label>Ngày hẹn thanh toán</label><input type="date" id="orderDue"></div><div class="field span2"><label>Ghi chú</label><textarea id="orderNotes" placeholder="Ghi chú cho cả đơn (nếu có)"></textarea></div><div class="field span2 hidden" id="editReasonWrap"><label>Lý do chỉnh sửa *</label><input id="editReason" placeholder="VD: Nhập nhầm số lượng theo hóa đơn"></div></div><div class="order-help"><h4>Cách nhập nhanh</h4><p>Chọn hàng → chọn <strong>*ĐỊNH GIÁ</strong> để lấy quy cách và giá tham chiếu → đổi số quy cách hoặc giá nếu hóa đơn thực tế khác. Hệ thống tự tính lượng tồn chuẩn g/ml/cái.</p><div id="referenceCoverage" class="notice info" style="margin-top:10px">Đang tải giá tham chiếu…</div></div></div><div class="line-tools"><div class="field search"><label>Lọc danh sách hàng trong các dòng</label><input id="lineProductFilter" placeholder="Gõ tên hoặc mã, VD: sữa, NL001"></div><button type="button" class="btn" id="addLineBtn">+ Thêm dòng hàng</button></div><div class="order-lines" id="orderLines"><div class="line-head"><span>Hàng hóa</span><span>Quy cách nhập</span><span>SL</span><span>Đơn giá</span><span>Quy đổi tồn</span><span>Thành tiền</span><span></span></div></div><div class="order-summary"><div class="order-summary-box"><div class="sum-card"><small>Số mặt hàng</small><strong id="orderLineCount">0</strong></div><div class="sum-card"><small>Dòng dùng *ĐỊNH GIÁ</small><strong id="orderReferenceCount">0</strong></div><div class="sum-card"><small>Cảnh báo giá</small><strong id="orderPriceWarnCount">0</strong></div></div><div class="grand"><small>Tổng đơn nhập</small><strong id="orderGrandTotal">0 ₫</strong></div></div><div id="orderValidation" class="notice warn hidden" style="margin-top:10px"></div></div><div class="modal-foot"><button type="button" class="btn" data-close="orderDialog">Hủy</button><button type="submit" class="btn primary" id="saveOrderBtn">Lưu đơn nhập</button></div></form></dialog>
 <dialog id="paymentDialog"><form method="dialog" id="paymentForm"><div class="modal-head"><h3>Ghi nhận thanh toán</h3><button type="button" class="close" data-close="paymentDialog">×</button></div><div class="modal-body"><input type="hidden" id="paymentOrderId"><div class="card" style="padding:13px;margin-bottom:13px"><div class="muted">Đơn nhập</div><strong id="paymentOrderLabel"></strong><div class="muted" style="margin-top:7px">Còn nợ</div><strong id="paymentBalanceLabel" style="font-size:22px"></strong></div><div class="form-grid"><div class="field"><label>Ngày thanh toán *</label><input type="date" id="paymentDate" required></div><div class="field"><label>Số tiền *</label><input type="number" min="1" step="1" id="paymentAmount" required></div><div class="field"><label>Phương thức</label><select id="paymentMethod"><option value="BANK">Chuyển khoản</option><option value="CASH">Tiền mặt</option><option value="MOMO">MoMo</option><option value="OTHER">Khác</option></select></div><div class="field"><label>Mã tham chiếu</label><input id="paymentReference"></div><div class="field span2"><label>Ghi chú</label><textarea id="paymentNote"></textarea></div></div></div><div class="modal-foot"><button type="button" class="btn" data-close="paymentDialog">Hủy</button><button type="submit" class="btn green">Xác nhận thanh toán</button></div></form></dialog>
 <dialog id="historyDialog"><div class="modal-head"><h3>Lịch sử chỉnh sửa</h3><button type="button" class="close" data-close="historyDialog">×</button></div><div class="modal-body" id="historyBody"></div><div class="modal-foot"><button type="button" class="btn" data-close="historyDialog">Đóng</button></div></dialog>
-<script src="./procurement-v2-core.js"></script>
+<script src="./procurement-v2-core.js?v=20261220-role-nav"></script>
 <script src="./procurement-v2-orders.js"></script>
 <script src="./procurement-v2-boot.js"></script>
 </body>
