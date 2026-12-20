@@ -58,3 +58,27 @@
 .counter-page .cart-toast.on{display:block}
 @media(max-width:790px){.counter-page .menu-layout{grid-template-columns:minmax(65px,84px) minmax(0,1fr)}.counter-page .products{grid-template-columns:repeat(2,minmax(0,140px))}}
 @media(max-width:365px){.counter-page .quantity-control{grid-template-columns:42px minmax(32px,1fr) 42px}}
+
+.counter-page #pick{width:min(440px,calc(100% - 1.2rem));padding:1rem;border:1px solid var(--counter-line);max-height:calc(100% - 1.2rem);overflow:auto}
+.counter-page #pick-name{margin:0 0 .45rem;font-size:1.35rem}
+.counter-page #pick #size{margin-top:.13rem}
+.counter-page #extras{padding:0;margin:.45rem 0 0}
+.counter-page #topping-title{font-size:1rem;margin:0}
+.counter-page #topping-title span{font-size:.79rem;font-weight:450;color:#53645b}
+.counter-page #topping-list{margin-top:.15rem}
+.counter-page .topping-row{display:flex;justify-content:space-between;align-items:center;gap:.35rem;border-bottom:1px solid #e5ebe2;padding:.2rem 0}
+.counter-page .topping-label{display:grid;line-height:1.25}
+.counter-page .topping-label small{color:#54675c;font-size:.79rem}
+.counter-page .topping-count{display:grid;align-items:center;grid-template-columns:40px 24px 40px;flex-shrink:0;text-align:center}
+.counter-page .topping-count button{background:#ecf2eb;color:#153e2c;min-height:40px;padding:.12rem;font-size:1.15rem;border-color:#dae4d8}
+.counter-page .topping-count output{font-variant-numeric:tabular-nums}
+.counter-page .pick-actions{display:grid;grid-template-columns:auto minmax(62px,1fr) auto;gap:.4rem;align-items:center;padding:.45rem 0 0;border-top:1px solid #dbe4d8}
+.counter-page .pick-total{display:grid;text-align:right;line-height:1.3;white-space:nowrap}
+.counter-page .pick-total span{color:#53645b;font-size:.75rem}
+.counter-page .pick-total strong{font-size:1.03rem;font-variant-numeric:tabular-nums}
+@media(max-width:385px){.counter-page #pick{padding:.65rem}.counter-page .pick-actions button{padding-inline:.37rem;font-size:.88rem}}
+
+.counter-page #size-options{display:flex;flex-wrap:wrap;gap:.22rem;margin-top:.1rem}
+.counter-page #size-options button{min-width:44px;background:#eef3ec;color:#153e2c;min-height:43px;padding:.2rem .46rem}
+.counter-page #size-options button[aria-pressed="true"]{background:#184733;border-color:#184733;color:white}
+.counter-page #exact-cash{margin-right:.4rem}

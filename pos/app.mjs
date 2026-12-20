@@ -19,7 +19,7 @@ const errors={
   INVALID_ITEM:'Món không hợp lệ.',
   INVALID_PAYMENT:'Số tiền không hợp lệ.'
 };
-let photoCache=new Map(), category='';
+let photoCache=new Map(), category='', toppingParts=new Map();
 let sb,profile,branch='',groups=[],cart=[],pending=null,busy=false,current=null,epoch=0;
 function tell(s,bad=false){$('notice').textContent=s;$('notice').dataset.error=String(bad);if($('cart-panel').open){$('checkout-status').textContent=s;$('checkout-status').dataset.error=String(bad);}}
 const key=()=> 'magasin-coffee-pos-v1:'+profile.id+':'+branch;
@@ -47,6 +47,7 @@ function renderCart(){
   $('pay').textContent=pending?'Kiểm tra lại đơn vừa gửi':'Lưu đơn tiền mặt thử';
   $('pay').disabled=busy||(!pending&&!cart.length)||!branch;
   $('cash').readOnly=Boolean(pending||busy);
+  $('exact-cash').disabled=Boolean(pending||busy)||!cart.length;
   $('branch').disabled=Boolean(pending||busy);
 }
 function cleanCatalog(data){
@@ -117,14 +118,44 @@ function renderProducts(){
   $('products').querySelectorAll('button[data-sku]').forEach(x=>photoObserver.observe(x));
   if(!filtered.length)$('products').append(el('p',groups.length?'Không tìm thấy món.':'Chi nhánh chưa có menu thử.'));
 }
-function showVariant(){
-  const v=current?.variants.find(x=>x.size===$('size').value);
-  $('extras').querySelectorAll('label,p').forEach(n=>n.remove());
-  if(!v?.toppings.length)$('extras').append(el('p','Món này không có topping.'));
-  for(const t of v?.toppings||[]){
-    const label=el('label',''), input=document.createElement('input');
-    input.type='checkbox';input.value=t.id;label.append(input,document.createTextNode(' '+t.name+' · '+money(t.price)));$('extras').append(label);
+const MAX_TOPPING_PORTIONS=12;
+const toppingText=(name,parts)=>parts>1?name+' ×'+parts:name;
+function currentVariant(){return current?.variants.find(x=>x.size===$('size').value);}
+function updateItemTotal(){
+  const v=currentVariant();
+  const qty=Number($('quantity').value);
+  const sum=v ? v.unit_price+v.toppings.reduce((n,t)=>n+t.price*(toppingParts.get(t.id)||0),0) : 0;
+  $('selected-total').textContent=money(sum*(Number.isInteger(qty)&&qty>=1&&qty<=99?qty:0));
+  const all=[...toppingParts.values()].reduce((n,x)=>n+x,0);
+  for(const row of $('topping-list').querySelectorAll('.topping-row')){
+    const p=toppingParts.get(row.dataset.id)||0;
+    row.querySelector('output').value=String(p);
+    row.querySelector('.topping-minus').disabled=p===0;
+    row.querySelector('.topping-plus').disabled=all>=MAX_TOPPING_PORTIONS;
   }
+}
+function showVariant(){
+  const v=currentVariant(), choices=v?.toppings||[];
+  const allowed=new Set(choices.map(t=>t.id));
+  for(const id of toppingParts.keys())if(!allowed.has(id))toppingParts.delete(id);
+  $('topping-list').replaceChildren();
+  if(!choices.length)$('topping-list').append(el('p','Món này không có topping.'));
+  for(const t of choices){
+    const row=el('div','');row.className='topping-row';row.dataset.id=t.id;
+    const name=el('div','');name.className='topping-label';name.append(el('strong',t.name),el('small','+'+money(t.price)+'/phần'));
+    const box=el('div','');box.className='topping-count';
+    const step=(delta)=>{
+      const prior=toppingParts.get(t.id)||0;
+      if(delta>0&&[...toppingParts.values()].reduce((n,x)=>n+x,0)>=MAX_TOPPING_PORTIONS)return;
+      toppingParts.set(t.id,Math.max(0,prior+delta));updateItemTotal();
+    };
+    const less=button('−',()=>step(-1)),more=button('+',()=>step(1)),count=el('output','0');
+    less.className='topping-minus';more.className='topping-plus';
+    less.setAttribute('aria-label','Bớt '+t.name);more.setAttribute('aria-label','Thêm '+t.name);
+    count.setAttribute('aria-label','Số phần '+t.name);
+    box.append(less,count,more);row.append(name,box);$('topping-list').append(row);
+  }
+  updateItemTotal();
 }
 let toastTimer;
 function cartToast(qty,label){
@@ -137,7 +168,7 @@ function cartToast(qty,label){
 function changeQty(delta){
   const input=$('quantity');
   const n=Number.parseInt(input.value,10);
-  input.value=String(Math.max(1,Math.min(99,(Number.isFinite(n)?n:1)+delta)));
+  input.value=String(Math.max(1,Math.min(99,(Number.isFinite(n)?n:1)+delta)));updateItemTotal();
 }
 function openCart(focusPayment){
   const dialog=$('cart-panel');
@@ -148,8 +179,20 @@ function openCart(focusPayment){
 }
 function openProduct(g){
   if(pending||busy||!branch)return;
-  current=g;$('pick-name').textContent=g.label;$('note').value='';$('quantity').value='1';
-  $('size').replaceChildren(...g.variants.filter(v=>v.available).map(v=>new Option(v.size+' · '+money(v.unit_price),v.size)));
+  current=g;toppingParts=new Map();$('pick-name').textContent=g.label;$('note').value='';$('quantity').value='1';
+  const available=g.variants.filter(v=>v.available);
+  $('size').replaceChildren(...available.map(v=>new Option(v.size,v.size)));
+  const sizes=$('size-options');
+  sizes.replaceChildren(...available.map(v=>{
+    const control=button(v.size,()=>{
+      $('size').value=v.size;
+      for(const b of sizes.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.size===v.size));
+      showVariant();
+    });
+    control.dataset.size=v.size;control.setAttribute('aria-pressed',String(v.size===$('size').value));
+    control.setAttribute('aria-label','Size '+v.size+' · '+money(v.unit_price));
+    return control;
+  }));
   showVariant();$('pick').showModal();
 }
 async function loadBranch(id){
@@ -185,7 +228,7 @@ function receiptImage(r){
   ctx.font='600 25px system-ui';
   const list=r.items.map(i=>{
     ctx.font='600 25px system-ui';const title=lines(i.qty+' × '+i.name,labelMax);
-    ctx.font='400 19px system-ui';const detail=lines([i.size,...(Array.isArray(i.toppings)?i.toppings.map(t=>t.name):[]),i.note].filter(Boolean).join(' · '),labelMax);
+    ctx.font='400 19px system-ui';const detail=lines([i.size,...(Array.isArray(i.toppings)?i.toppings.map(t=>toppingText(t.name,t.quantity??1)):[]),i.note].filter(Boolean).join(' · '),labelMax);
     return {title,detail,amount:i.amount,h:Math.max(63,title.length*31+detail.length*25+18)};
   });
   canvas.width=w;canvas.height=365+list.reduce((n,x)=>n+x.h,0);
@@ -287,6 +330,7 @@ async function start(){
     $('less').addEventListener('click',()=>changeQty(-1));
     $('more').addEventListener('click',()=>changeQty(1));
     $('size').addEventListener('change',showVariant);
+    $('quantity').addEventListener('input',updateItemTotal);
     $('cancel').addEventListener('click',()=>$('pick').close());
     $('configure').addEventListener('submit',e=>{
       e.preventDefault();if(pending||busy||!current)return;
@@ -294,13 +338,13 @@ async function start(){
       if(!v||cart.length>=50){tell('Giỏ đã đủ 50 dòng hoặc món không còn bán được.',true);return;}
       const qty=Number($('quantity').value);
       if(!Number.isInteger(qty)||qty<1||qty>99){$('quantity').reportValidity();return;}
-      const ids=new Set([...$('extras').querySelectorAll('input:checked')].map(x=>x.value));
-      const ts=v.toppings.filter(t=>ids.has(t.id));
+      const ts=v.toppings.map(t=>({...t,parts:toppingParts.get(t.id)||0})).filter(t=>t.parts>0);
       cart.push({sku:v.sku,label:v.label,size:v.size,qty,note:$('note').value,
-        unit:v.unit_price+ts.reduce((sum,t)=>sum+t.price,0),toppings:ts.map(t=>t.id),toppingNames:ts.map(t=>t.name)});
+        unit:v.unit_price+ts.reduce((sum,t)=>sum+t.price*t.parts,0),toppings:ts.flatMap(t=>Array(t.parts).fill(t.id)),toppingNames:ts.map(t=>toppingText(t.name,t.parts))});
       save();$('pick').close();renderCart();cartToast(qty,v.label);
     });
     $('checkout').addEventListener('submit',pay);
+    $('exact-cash').addEventListener('click',()=>{if(!busy&&!pending&&cart.length){$('cash').value=String(total());$('pay').focus();}});
     if($('branch').value)await loadBranch($('branch').value);else tell('Chọn chi nhánh để mở danh mục thử.');
   }catch{$('login').hidden=false;tell('Chưa xác minh được phiên đăng nhập. Anh đăng nhập trên WebApp MAGASIN Coffee trước.',true);}
 }
