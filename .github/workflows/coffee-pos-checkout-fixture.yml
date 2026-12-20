@@ -1,7 +1,7 @@
 name: Coffee POS isolated checkout (PG17)
 on:
   push:
-    branches: ['qa/coffee-pos-integrated-20261220', 'qa/coffee-pos-layout-20261220', 'qa/coffee-pos-qty-20261220', 'qa/coffee-pos-toppings-20261220', 'qa/coffee-pos-size-prices-20261220', 'qa/coffee-pos-topping-labels-20261220', 'qa/coffee-pos-menu-sizes-20261220', 'qa/coffee-pos-fold-toppings-20261220', 'qa/coffee-staff-shell-20261220', 'qa/coffee-order-cta-20261220']
+    branches: ['qa/coffee-pos-integrated-20261220', 'qa/coffee-pos-layout-20261220', 'qa/coffee-pos-qty-20261220', 'qa/coffee-pos-toppings-20261220', 'qa/coffee-pos-size-prices-20261220', 'qa/coffee-pos-topping-labels-20261220', 'qa/coffee-pos-menu-sizes-20261220', 'qa/coffee-pos-fold-toppings-20261220', 'qa/coffee-staff-shell-20261220', 'qa/coffee-order-cta-20261220', 'qa/coffee-shared-menu-owner-20261220']
     paths:
       - 'pos/**'
       - '09_QA/coffee-pos-integrated/**'
@@ -26,9 +26,10 @@ jobs:
       github.ref == 'refs/heads/qa/coffee-pos-fold-toppings-20261220' ||
       github.ref == 'refs/heads/qa/coffee-staff-shell-20261220' ||
       github.ref == 'refs/heads/qa/coffee-order-cta-20261220' ||
+      github.ref == 'refs/heads/qa/coffee-shared-menu-owner-20261220' ||
       (github.event_name == 'pull_request' &&
        github.event.pull_request.head.repo.full_name == github.repository &&
-       (github.head_ref == 'qa/coffee-pos-integrated-20261220' || github.head_ref == 'qa/coffee-pos-layout-20261220' || github.head_ref == 'qa/coffee-pos-qty-20261220' || github.head_ref == 'qa/coffee-pos-toppings-20261220' || github.head_ref == 'qa/coffee-pos-size-prices-20261220' || github.head_ref == 'qa/coffee-pos-topping-labels-20261220' || github.head_ref == 'qa/coffee-pos-menu-sizes-20261220' || github.head_ref == 'qa/coffee-pos-fold-toppings-20261220' || github.head_ref == 'qa/coffee-staff-shell-20261220' || github.head_ref == 'qa/coffee-order-cta-20261220'))
+       (github.head_ref == 'qa/coffee-pos-integrated-20261220' || github.head_ref == 'qa/coffee-pos-layout-20261220' || github.head_ref == 'qa/coffee-pos-qty-20261220' || github.head_ref == 'qa/coffee-pos-toppings-20261220' || github.head_ref == 'qa/coffee-pos-size-prices-20261220' || github.head_ref == 'qa/coffee-pos-topping-labels-20261220' || github.head_ref == 'qa/coffee-pos-menu-sizes-20261220' || github.head_ref == 'qa/coffee-pos-fold-toppings-20261220' || github.head_ref == 'qa/coffee-staff-shell-20261220' || github.head_ref == 'qa/coffee-order-cta-20261220' || github.head_ref == 'qa/coffee-shared-menu-owner-20261220'))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     services:
@@ -67,6 +68,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f 09_QA/coffee-pos-integrated/pos-native-menu.test.sql
           psql -v ON_ERROR_STOP=1 -f 09_QA/coffee-pos-integrated/pos-native-photo.test.sql
           psql -v ON_ERROR_STOP=1 -f 09_QA/coffee-pos-integrated/pos-native-toppings-qty.test.sql
+          psql -v ON_ERROR_STOP=1 -f 09_QA/coffee-pos-integrated/pos-shared-menu.test.sql
       - name: Browser QA against local POS and synthetic authentication only
         run: |
           set -euo pipefail
