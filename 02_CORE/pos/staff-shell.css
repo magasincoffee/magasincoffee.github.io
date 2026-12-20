@@ -5,3 +5,8 @@
 .magasin-staff-shell nav a[aria-current=page]{font-weight:750;background:#ffffff23}
 .magasin-staff-shell :focus-visible{outline:2px solid #ffd775;outline-offset:2px}
 @media(max-width:480px){.magasin-staff-shell{padding:.45rem .6rem;font-size:.89rem}.magasin-staff-shell nav{gap:.22rem}}
+
+.magasin-staff-shell nav .staff-order-cta{display:inline-flex;min-height:42px;align-items:center;justify-content:center;padding:.38rem .72rem;border:1px solid #f3e3bf;border-radius:.55rem;background:#fff2d7;color:#173b2b;font-weight:750}
+.magasin-staff-shell nav .staff-order-cta:hover{background:#ffe6ad}
+.magasin-staff-shell nav .staff-order-cta:focus-visible{outline-offset:3px}
+@media(max-width:480px){.magasin-staff-shell nav .staff-order-cta{min-height:42px;padding-inline:.55rem}}
