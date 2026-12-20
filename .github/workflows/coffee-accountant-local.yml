@@ -1,0 +1,33 @@
+name: Coffee Accountant isolated browser
+on:
+  pull_request:
+    paths:
+      - '04_OWNER/Procurement/**'
+      - 'nhap-hang/**'
+      - '09_QA/procurement/**'
+      - '.github/workflows/coffee-accountant-local.yml'
+  push:
+    branches: ['qa/coffee-accountant-audit-20261220', 'qa/coffee-accountant-integrated-20261220']
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Chromium for local tests
+        run: |
+          npm install --no-save playwright@1.55.0
+          npx playwright install --with-deps chromium
+      - name: Test canonical procurement entry with fake roles and fake data only
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8765 --bind 127.0.0.1 >"${RUNNER_TEMP}/coffee-accountant-local.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8765/nhap-hang/ >/dev/null; then break; fi
+            sleep 1
+          done
+          node 09_QA/procurement/local-browser-smoke.mjs
