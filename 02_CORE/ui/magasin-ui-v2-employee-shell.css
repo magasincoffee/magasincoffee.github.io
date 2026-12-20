@@ -389,3 +389,5 @@ body[data-magasin-employee-shell-v2] #view-payroll .panel {
     transition: none;
   }
 }
+
+body[data-magasin-employee-shell-v2] .employee-today-queue[data-task-source-state="CANONICAL_ACTIONS"] .employee-today-source-note{display:none}
