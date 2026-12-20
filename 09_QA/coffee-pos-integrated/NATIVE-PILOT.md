@@ -4,3 +4,7 @@
 - `pos-actor-access.mjs` đọc phiên và quyền đã cấp ở máy chủ. Nếu không có quyền hoặc lỗi kết nối, giữ trang đăng nhập/nhân viên/manager hiện có; không tin localStorage. Nhiều chi nhánh cần chọn rõ, không tự chọn sai. `routeEnabled=false` theo mặc định: tuyệt đối không bật trước khi URL thật có màn bán hàng và chặn truy cập trái quyền.
 - Test JS: `node --test 09_QA/coffee-pos-integrated/*.test.mjs`. Test DB chỉ chạy trong workflow PG17 loopback với fixture. Không chạy file SQL test trên Supabase của người dùng.
 - Chưa có màn POS native sẵn sàng triển khai và chưa cài migration hoặc cấp quyền thật. Màn mô phỏng cũ không được trỏ vào bản đang dùng. Bước tới: thay adapter fixture bằng dữ liệu menu thử từ server, ghi đơn thử tách biệt Sapo, kiểm tra lại quyền ở mọi API bán hàng và pha chế, giữ lối về Nhân viên; QA lần lượt thu ngân, pha chế, quản lý ở đúng chi nhánh. Không đưa tác vụ thu tiền/in tem thật vào lượt thử.
+
+## Ghi đơn tiền mặt có kiểm soát (ứng viên)
+
+`pos-native-cash.sql` dùng quyền đã cấp cho chính phiên ở đúng chi nhánh, có ca đang mở; máy chủ tự tính giá từ menu của chi nhánh và ghi cùng giao dịch vào sổ POS thử và hàng chờ pha. Gửi lại cùng yêu cầu trả về cùng phiếu, không sinh đơn thứ hai. Không cho ghi chuyển khoản, không gọi Sapo, không dùng khóa quản trị tại trình duyệt và không cấp SELECT/INSERT trực tiếp trên sổ đơn. Đây không phải là adapter UI, không phải quy trình thu/hoàn/chốt ca hoàn chỉnh. Không áp dụng trực tiếp chỉ dựa trên test.

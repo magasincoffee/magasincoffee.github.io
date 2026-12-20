@@ -50,3 +50,4 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f 09_QA/coffee-pos-integrated/checkout-fixture.sql
           psql -v ON_ERROR_STOP=1 -f 09_QA/coffee-pos-integrated/checkout-fixture.test.sql
           psql -v ON_ERROR_STOP=1 -f 09_QA/coffee-pos-integrated/pos-actor-access.test.sql
+          psql -v ON_ERROR_STOP=1 -f 09_QA/coffee-pos-integrated/pos-native-cash.test.sql
