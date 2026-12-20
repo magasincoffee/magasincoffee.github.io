@@ -1,0 +1,176 @@
+import { resolveCoffeePosAccess } from '/02_CORE/pos/pos-actor-access.mjs';
+
+const $=(id)=>document.getElementById(id);
+const fmt=new Intl.NumberFormat('vi-VN');
+const money=(n)=>fmt.format(n)+' đ';
+const norm=(s)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
+const button=(label,fn)=>{const n=document.createElement('button');n.type='button';n.textContent=label;n.addEventListener('click',fn);return n;};
+const el=(t,s)=>{const n=document.createElement(t);n.textContent=s;return n;};
+const errors={
+  PRICE_CHANGED_REVIEW:'Giá đã thay đổi. Tải lại danh mục và kiểm tra giỏ trước khi lưu.',
+  PAYMENT_AMOUNT_MISMATCH:'Tiền khách đưa chưa đủ.',
+  SHIFT_NOT_OPEN:'Chi nhánh này chưa có ca thử đang mở.',
+  ITEM_NOT_AVAILABLE:'Có món hiện không bán được. Kiểm tra lại danh mục.',
+  BRANCH_SELL_NOT_ALLOWED:'Tài khoản không còn quyền bán ở chi nhánh này.',
+  INVALID_TOPPINGS:'Có topping không còn áp dụng cho món này.',
+  INVALID_CART_SIZE:'Giỏ không hợp lệ hoặc quá nhiều dòng.',
+  INVALID_CART:'Giỏ không hợp lệ.',
+  INVALID_QUANTITY:'Số lượng món không hợp lệ.',
+  INVALID_ITEM:'Món không hợp lệ.',
+  INVALID_PAYMENT:'Số tiền không hợp lệ.'
+};
+let sb,profile,branch='',groups=[],cart=[],pending=null,busy=false,current=null,epoch=0;
+function tell(s,bad=false){$('notice').textContent=s;$('notice').dataset.error=String(bad);}
+const key=()=> 'magasin-coffee-pos-v1:'+profile.id+':'+branch;
+function readSaved(){
+  try {
+    const d=JSON.parse(sessionStorage.getItem(key())||'{}');
+    return {cart:Array.isArray(d.cart)?d.cart:[],pending:d.pending||null};
+  } catch {return {cart:[],pending:null};}
+}
+function save(){sessionStorage.setItem(key(),JSON.stringify({cart,pending}));}
+function total(){return cart.reduce((n,x)=>n+x.unit*x.qty,0);}
+function renderCart(){
+  const rows=cart.map((x,i)=>{
+    const li=el('li','');
+    const label=el('span',x.qty+' × '+x.label+' · '+x.size);
+    label.append(document.createElement('br'),el('small',x.toppingNames.join(', ')));
+    const right=el('span',money(x.unit*x.qty)+' ');
+    const remove=button('Bỏ',()=>{if(pending||busy)return; cart.splice(i,1);save();renderCart();});
+    remove.disabled=Boolean(pending||busy);right.append(remove);li.append(label,right);return li;
+  });
+  $('cart').replaceChildren(...(rows.length?rows:[el('li','Chưa chọn món')]));
+  $('total').textContent=money(total());
+  $('pay').textContent=pending?'Kiểm tra lại đơn vừa gửi':'Lưu đơn tiền mặt thử';
+  $('pay').disabled=busy||(!pending&&!cart.length)||!branch;
+  $('cash').readOnly=Boolean(pending||busy);
+  $('branch').disabled=Boolean(pending||busy);
+}
+function cleanCatalog(data){
+  if(!Array.isArray(data))throw Error('bad catalog');
+  const by=new Map();
+  for(const row of data){
+    if(!row||typeof row.sku!=='string'||typeof row.label!=='string'||typeof row.size!=='string'||
+       !Number.isSafeInteger(row.unit_price)||row.unit_price<0||typeof row.available!=='boolean'||!Array.isArray(row.toppings)||
+       row.toppings.some(t=>!t||typeof t.name!=='string'||typeof t.id!=='string'||!Number.isSafeInteger(t.price)||t.price<0))
+      throw Error('bad catalog');
+    if(!by.has(row.sku))by.set(row.sku,{sku:row.sku,label:row.label,variants:[]});
+    by.get(row.sku).variants.push(row);
+  }
+  return [...by.values()];
+}
+function renderProducts(){
+  const q=norm($('search').value.trim());
+  const filtered=groups.filter(g=>norm(g.label).includes(q));
+  $('products').replaceChildren(...filtered.map(g=>{
+    const available=g.variants.filter(v=>v.available);
+    const btn=button(g.label,()=>openProduct(g));
+    btn.disabled=!available.length||Boolean(pending||busy);
+    btn.append(el('small',available.length?'Từ '+money(Math.min(...available.map(v=>v.unit_price))):'Hết món'));
+    return btn;
+  }));
+  if(!filtered.length)$('products').append(el('p',groups.length?'Không tìm thấy món.':'Chi nhánh chưa có menu thử.'));
+}
+function showVariant(){
+  const v=current?.variants.find(x=>x.size===$('size').value);
+  $('extras').querySelectorAll('label,p').forEach(n=>n.remove());
+  if(!v?.toppings.length)$('extras').append(el('p','Món này không có topping.'));
+  for(const t of v?.toppings||[]){
+    const label=el('label',''), input=document.createElement('input');
+    input.type='checkbox';input.value=t.id;label.append(input,document.createTextNode(' '+t.name+' · '+money(t.price)));$('extras').append(label);
+  }
+}
+function openProduct(g){
+  if(pending||busy||!branch)return;
+  current=g;$('pick-name').textContent=g.label;$('note').value='';
+  $('size').replaceChildren(...g.variants.filter(v=>v.available).map(v=>new Option(v.size+' · '+money(v.unit_price),v.size)));
+  showVariant();$('pick').showModal();
+}
+async function loadBranch(id){
+  const version=++epoch;branch=id;groups=[];cart=[];pending=null;$('receipt').hidden=true;$('cash').value='';
+  if(!id){renderCart();renderProducts();return;}
+  const saved=readSaved();cart=saved.cart;pending=saved.pending;
+  if(pending)$('cash').value=String(pending.p_received);
+  renderCart();renderProducts();tell('Đang mở danh mục thử…');
+  try{
+    const r=await sb.rpc('coffee_pos_catalog_v1',{p_branch:id});
+    if(epoch!==version)return;
+    if(r.error)throw Error('catalog');
+    groups=cleanCatalog(r.data);renderProducts();
+    tell(pending?'Có yêu cầu đang chờ đối chiếu. Bấm kiểm tra lại để tránh tạo đơn trùng.':'Chỉ dùng món và tiền mẫu. Không nhận tiền thật tại màn hình này.');
+  }catch{
+    if(epoch===version)tell('Chưa đọc được danh mục thử của chi nhánh này.',true);
+  }
+}
+function showReceipt(r){
+  const node=$('receipt');
+  node.replaceChildren(el('h3','Đã lưu phiếu thử'),el('p','Mã phiếu: '+r.id),
+    el('p','Tổng: '+money(r.total)+' · Tiền thối: '+money(r.change)));
+  node.hidden=false;
+}
+async function pay(e){
+  e.preventDefault();if(busy||!branch||(!pending&&!cart.length))return;
+  if(!pending){
+    const n=Number($('cash').value);
+    if(!Number.isSafeInteger(n)||n<total()){tell('Tiền khách đưa chưa đủ.',true);return;}
+    pending={p_branch:branch,p_request:crypto.randomUUID(),
+      p_lines:cart.map(x=>({sku:x.sku,size:x.size,qty:x.qty,toppings:x.toppings,note:x.note})),
+      p_expected:total(),p_received:n};
+    try{save();}catch{pending=null;tell('Không lưu được phiên thử. Chưa gửi đơn.',true);return;}
+  }
+  busy=true;renderCart();renderProducts();tell('Đang đối chiếu đơn thử…');
+  try{
+    const r=await sb.rpc('coffee_pos_checkout_cash_v1',pending);
+    if(r.error){
+      // Only known explicit transaction rejections allow changing the cart.
+      const message=errors[r.error.message];
+      if(message){pending=null;save();tell(message,true);}
+      else tell('Chưa xác nhận đã lưu. Bấm kiểm tra lại; app sẽ dùng cùng mã yêu cầu.',true);
+      return;
+    }
+    if(!r.data?.id||r.data.branch!==branch||r.data.total!==pending.p_expected||
+       !Number.isSafeInteger(r.data.change)||r.data.change<0)
+      throw Error('bad receipt');
+    // Retain the same request on ambiguous failure to update local storage.
+    const prev=pending, oldCart=cart;pending=null;cart=[];
+    try{save();}catch(error){pending=prev;cart=oldCart;throw error;}
+    $('cash').value='';showReceipt(r.data);tell('Đã lưu phiếu mẫu. Không có giao dịch thật.');
+  } catch{
+    tell('Chưa xác nhận xong. Bấm kiểm tra lại; app sẽ dùng cùng mã yêu cầu.',true);
+  } finally{busy=false;renderCart();renderProducts();}
+}
+async function start(){
+  try{
+    const core=window.MAGASIN_CORE;
+    sb=core?.supabase?.get();
+    profile=await core.supabase.requireActive();
+    const nav=document.querySelector('header nav a');
+    if(profile.role==='OWNER'){nav.href='/owner/';nav.textContent='Quản lý';}
+    if(profile.role==='STORE_MANAGER'){nav.href='/manager/';nav.textContent='Quản lý';}
+    const access=await resolveCoffeePosAccess({sb,profile,requestedView:'sell'});
+    const choices=access.branches.filter(b=>b.permissions.includes('SELL'));
+    if(!choices.length){tell('Tài khoản chưa được cấp quyền bán hàng thử tại chi nhánh nào.',true);return;}
+    $('branch').replaceChildren(new Option('Chọn chi nhánh',''),...choices.map(b=>new Option(b.name,b.branchId)));
+    // Pending requests are returned to the original branch rather than losing the retry ID.
+    const existing=choices.filter(b=>{try{return !!JSON.parse(sessionStorage.getItem('magasin-coffee-pos-v1:'+profile.id+':'+b.branchId)||'{}').pending;}catch{return false;}});
+    $('branch').value=existing.length===1?existing[0].branchId:choices.length===1?choices[0].branchId:'';
+    $('sale').hidden=false;
+    $('branch').addEventListener('change',()=>loadBranch($('branch').value));
+    $('search').addEventListener('input',renderProducts);
+    $('size').addEventListener('change',showVariant);
+    $('cancel').addEventListener('click',()=>$('pick').close());
+    $('configure').addEventListener('submit',e=>{
+      e.preventDefault();if(pending||busy||!current)return;
+      const v=current.variants.find(x=>x.size===$('size').value&&x.available);
+      if(!v||cart.length>=50){tell('Giỏ đã đủ 50 dòng hoặc món không còn bán được.',true);return;}
+      const ids=new Set([...$('extras').querySelectorAll('input:checked')].map(x=>x.value));
+      const ts=v.toppings.filter(t=>ids.has(t.id));
+      cart.push({sku:v.sku,label:v.label,size:v.size,qty:1,note:$('note').value,
+        unit:v.unit_price+ts.reduce((sum,t)=>sum+t.price,0),toppings:ts.map(t=>t.id),toppingNames:ts.map(t=>t.name)});
+      save();$('pick').close();renderCart();
+    });
+    $('checkout').addEventListener('submit',pay);
+    if($('branch').value)await loadBranch($('branch').value);else tell('Chọn chi nhánh để mở danh mục thử.');
+  }catch{$('login').hidden=false;tell('Chưa xác minh được phiên đăng nhập. Anh đăng nhập trên WebApp MAGASIN Coffee trước.',true);}
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
