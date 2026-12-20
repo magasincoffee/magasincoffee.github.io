@@ -86,7 +86,11 @@ function attachDiagnostics(page,label){
         // from this bounded Manager navigation are expected; never mask 4xx/5xx.
         url.startsWith(BASE+"/05_MANAGER/SchedulingV2/") ||
         url.startsWith(BASE+"/02_CORE/ui/") ||
-        url.startsWith(BASE+"/02_CORE/shared/")
+        url.startsWith(BASE+"/02_CORE/shared/") ||
+        // The menu entry module is loaded only to discover privileges in this shell.
+        // The cold route deliberately tears down the old shell; cover its exact import graph.
+        ["/02_CORE/pos/coffee-menu-in-shell.mjs?v=2", "/02_CORE/pos/pos-actor-access.mjs",
+         "/02_CORE/pos/employee-pos-entry.mjs"].some(asset=>url===BASE+asset)
       ))
     );
     if(expectedNavigationAbort){
@@ -186,6 +190,9 @@ for(const spec of [
 }
 
 const assetSpecs=[
+  ["/02_CORE/pos/coffee-menu-in-shell.mjs?v=2","/pos/cai-menu/?embedded=1&v=5"],
+  ["/02_CORE/pos/pos-actor-access.mjs","resolveCoffeePosAccess"],
+  ["/02_CORE/pos/employee-pos-entry.mjs","selectLanding"],
   ["/02_CORE/ui/magasin-ui-v2-shell.css?v=20261001-ui-unified1","--m-control-touch-height"],
   ["/05_MANAGER/runtime/compat/ui/manager-ui-shell-v2.js?v=20260927-ui2-016","@media(max-width:1024px)"],
   ["/05_MANAGER/Workforce/ui-consolidation-v1.js?v=20261001-ui-unified1","@media(max-width:1024px)"],
