@@ -14,14 +14,38 @@ export function createPosFixture({products,actor,makeId,now}){
   if(!a?.id||!a.branches?.includes(branch)||!roles.includes(a.role))errors("FORBIDDEN_BRANCH_OR_ROLE");
   return a;
  }
+
+ function catalogEdit(branch,productId,input) {
+  const a=permission(branch,["MANAGER","OWNER"]);
+  if(a.role!=="OWNER"&&!a.menuEditBranches?.includes(branch))errors("MENU_EDIT_NOT_GRANTED");
+  const x=map.get(productId);
+  if(!x||!x.branches.includes(branch))errors("ITEM_UNAVAILABLE");
+  const name=String(input.name??"").trim();
+  if(!name||name.length>80||typeof input.available!=="boolean")errors("INVALID_PRODUCT_EDIT");
+  const prices=input.prices;
+  if(!prices||typeof prices!=="object"||Array.isArray(prices))errors("INVALID_PRICES");
+  const checked=Object.fromEntries(x.sizes.map(t=>[t.id,cents(prices[t.id],"INVALID_PRICE")]));
+  const photo=String(input.photo??"");
+  if(photo&&(!/^data:image\/(?:png|jpeg|webp);base64,[a-zA-Z0-9+/=]+$/.test(photo)||photo.length>3000000))
+    errors("INVALID_PHOTO");
+  x.byBranch??={};
+  x.byBranch[branch]={name,prices:checked,available:input.available,photo};
+  return immutable(structuredClone(x.byBranch[branch]));
+ }
+ function effective(x,branch){
+  const o=x.byBranch?.[branch];
+  if(!o)return x;
+  return {...x,name:o.name,photo:o.photo||"",soldOut:o.available?x.soldOut?.filter(id=>id!==branch):[branch],
+   sizes:x.sizes.map(t=>({...t,price:o.prices[t.id]}))};
+ }
  function listMenu(branch){
   permission(branch,["CASHIER","MANAGER","OWNER"]);
-  return structuredClone([...map.values()].filter(x=>x.branches.includes(branch)));
+  return structuredClone([...map.values()].filter(x=>x.branches.includes(branch)).map(x=>effective(x,branch)));
  }
  function quote(branch,lines){
   if(!Array.isArray(lines)||!lines.length||lines.length>50)errors("INVALID_CART");
   return lines.map(input=>{
-   const x=map.get(input.productId);
+   const original=map.get(input.productId);const x=original&&effective(original,branch);
    if(!x||!x.branches.includes(branch)||x.soldOut?.includes(branch))errors("ITEM_UNAVAILABLE");
    const size=x.sizes.find(z=>z.id===input.sizeId);
    if(!size||!Number.isInteger(input.qty)||input.qty<1||input.qty>99)errors("INVALID_SIZE_OR_QUANTITY");
@@ -71,6 +95,10 @@ export function createPosFixture({products,actor,makeId,now}){
   const next=immutable({...o,stage:stages[o.stage]});
   orders.set(id,next);return next.stage;
  }
+ function listOrders(branch){
+  permission(branch,["CASHIER","MANAGER","OWNER"]);
+  return [...orders.values()].filter(x=>x.branch===branch).reverse();
+ }
  function receipt(branch,id){
   permission(branch,["CASHIER","MANAGER","OWNER"]);
   const r=receipts.get(id);if(!r||r.branch!==branch)errors("ORDER_NOT_FOUND");
@@ -86,5 +114,5 @@ export function createPosFixture({products,actor,makeId,now}){
   shifts.set(branch,closed);
   return closed;
  }
- return Object.freeze({listMenu,quote:(branch,lines)=>{permission(branch,["CASHIER","MANAGER","OWNER"]);return immutable(quote(branch,lines));},shiftOpen,place,active,advance,receipt,closeShift});
+ return Object.freeze({listMenu,catalogEdit,quote:(branch,lines)=>{permission(branch,["CASHIER","MANAGER","OWNER"]);return immutable(quote(branch,lines));},shiftOpen,place,active,advance,listOrders,receipt,closeShift});
 }
