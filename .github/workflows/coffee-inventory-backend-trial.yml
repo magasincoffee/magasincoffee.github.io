@@ -1,0 +1,39 @@
+name: Coffee warehouse backend · isolated PG17
+on:
+  push:
+    branches: ['qa/coffee-inventory-backend-20261220']
+    paths: ['09_QA/coffee-inventory-trial/**','.github/workflows/coffee-inventory-backend-trial.yml']
+  pull_request:
+    paths: ['09_QA/coffee-inventory-trial/**','.github/workflows/coffee-inventory-backend-trial.yml']
+permissions:
+  contents: read
+jobs:
+  fixture:
+    if: github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'qa/coffee-inventory-backend-20261220')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: fixture
+          POSTGRES_DB: coffee_inventory_qa
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d coffee_inventory_qa"
+          --health-interval 5s --health-timeout 4s --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGDATABASE: coffee_inventory_qa
+      PGUSER: postgres
+      PGPASSWORD: fixture
+    steps:
+      - uses: actions/checkout@v4
+      - name: Warehouse and POS ledger workflow — disposable database only
+        run: |
+          set -euo pipefail
+          test "$PGHOST" = 127.0.0.1
+          test "$PGDATABASE" = coffee_inventory_qa
+          if ! command -v psql >/dev/null; then sudo apt-get update && sudo apt-get install -y postgresql-client; fi
+          psql -X -v ON_ERROR_STOP=1 -f 09_QA/coffee-inventory-trial/isolation.test.sql
