@@ -89,8 +89,8 @@ function attachDiagnostics(page,label){
         url.startsWith(BASE+"/02_CORE/shared/") ||
         // The menu entry module is loaded only to discover privileges in this shell.
         // The cold route deliberately tears down the old shell; cover its exact import graph.
-        ["/02_CORE/pos/coffee-menu-in-shell.mjs?v=2", "/02_CORE/pos/pos-actor-access.mjs",
-         "/02_CORE/pos/employee-pos-entry.mjs"].some(asset=>url===BASE+asset)
+        (r.method()==="GET" && ["/02_CORE/pos/coffee-menu-in-shell.mjs?v=2", "/02_CORE/pos/pos-actor-access.mjs",
+         "/02_CORE/pos/employee-pos-entry.mjs"].some(asset=>url===BASE+asset))
       ))
     );
     if(expectedNavigationAbort){
@@ -99,7 +99,12 @@ function attachDiagnostics(page,label){
     }
     report.diagnostics.request_failures.push(label+": "+r.method()+" "+url+" "+errorText);
   });
-  page.on("response",r=>{if(r.status()>=500)report.diagnostics.http_errors.push(label+": "+r.status()+" "+r.url())});
+  page.on("response",r=>{
+    const url=new URL(r.url()), expectedOrigin=new URL(BASE).origin;
+    const isMenuEntryAsset=url.origin===expectedOrigin&&["/02_CORE/pos/coffee-menu-in-shell.mjs",
+      "/02_CORE/pos/pos-actor-access.mjs","/02_CORE/pos/employee-pos-entry.mjs"].includes(url.pathname);
+    if(r.status()>=500||(isMenuEntryAsset&&r.status()>=400)) report.diagnostics.http_errors.push(label+": "+r.status()+" "+r.url());
+  });
 }
 
 async function iframeSrc(page,id="app"){
