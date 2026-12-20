@@ -18,3 +18,5 @@
 #component-edit label:has(input[type=checkbox]){display:flex;align-items:center;min-height:42px;gap:8px}
 #component-edit label input[type=checkbox]{width:20px;height:20px}
 #component-fields>p{margin:.4rem 0}
+
+.prep-grid .menu-product-actions button{width:auto;flex:1 1 120px}

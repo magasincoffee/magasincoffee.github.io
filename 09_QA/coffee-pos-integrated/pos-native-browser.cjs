@@ -301,12 +301,12 @@ const type={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs'
   await page.getByRole('heading',{name:'Thạch dừa'}).waitFor();
   await tab('Món').click();
   await page.getByRole('button',{name:'Sửa món Trà sữa',exact:true}).click();
-  await page.getByLabel('Tên món').fill('Trà sữa dừa');
-  await page.getByLabel('Danh mục món',{exact:true}).selectOption({label:'Trà trái cây'});
+  await page.locator('#component-edit').getByLabel('Tên món').fill('Trà sữa dừa');
+  await page.locator('#component-edit').getByLabel('Danh mục món',{exact:true}).selectOption({label:'Trà trái cây'});
   await page.getByRole('button',{name:'Lưu thông tin món'}).click();
   await page.getByRole('heading',{name:'Trà sữa dừa'}).waitFor();
   await page.getByRole('button',{name:'Thêm size',exact:true}).click();
-  assert.equal(await page.getByLabel('Tên món').isVisible(),false);
+  assert.equal(await page.locator('#edit').getByLabel('Tên món').isVisible(),false);
   await page.getByLabel('Size',{exact:true}).fill('M');
   await page.getByLabel('Giá (đ)').fill('39000');
   await page.getByRole('button',{name:'Lưu món',exact:true}).click();
@@ -319,8 +319,8 @@ const type={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs'
   await page.getByText('Đã lưu thay đổi menu.',{exact:true}).waitFor();
   await page.getByRole('button',{name:'Thêm món',exact:true}).click();
   await page.getByLabel('Mã món').fill('tra-xanh');
-  await page.getByLabel('Tên món').fill('Trà xanh thử');
-  await page.getByLabel('Danh mục món',{exact:true}).selectOption({label:'Trà trái cây'});
+  await page.locator('#edit').getByLabel('Tên món').fill('Trà xanh thử');
+  await page.locator('#edit').getByLabel('Danh mục món',{exact:true}).selectOption({label:'Trà trái cây'});
   await page.getByLabel('Size',{exact:true}).fill('L');
   await page.getByLabel('Giá (đ)').fill('25000');
   await page.getByRole('button',{name:'Lưu món',exact:true}).click();
