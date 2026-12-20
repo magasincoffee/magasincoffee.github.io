@@ -1,0 +1,26 @@
+name: Coffee warehouse isolated UI
+on:
+  pull_request:
+    paths: ['09_QA/coffee-warehouse-ui/**','.github/workflows/coffee-warehouse-isolated-ui.yml']
+  push:
+    branches: ['qa/coffee-warehouse-ui-20261220']
+    paths: ['09_QA/coffee-warehouse-ui/**','.github/workflows/coffee-warehouse-isolated-ui.yml']
+permissions:
+  contents: read
+jobs:
+  local:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node --test 09_QA/coffee-warehouse-ui/demo.test.mjs
+      - name: Local browser only
+        run: |
+          target="$RUNNER_TEMP/warehouse-browser"
+          npm install --prefix "$target" --no-audit --no-fund --ignore-scripts playwright@1.55.0
+          "$target/node_modules/.bin/playwright" install --with-deps chromium
+          NODE_PATH="$target/node_modules" node 09_QA/coffee-warehouse-ui/browser.cjs
