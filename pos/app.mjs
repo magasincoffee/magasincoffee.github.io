@@ -21,7 +21,7 @@ const errors={
 };
 let photoCache=new Map(), category='';
 let sb,profile,branch='',groups=[],cart=[],pending=null,busy=false,current=null,epoch=0;
-function tell(s,bad=false){$('notice').textContent=s;$('notice').dataset.error=String(bad);}
+function tell(s,bad=false){$('notice').textContent=s;$('notice').dataset.error=String(bad);if($('cart-panel').open){$('checkout-status').textContent=s;$('checkout-status').dataset.error=String(bad);}}
 const key=()=> 'magasin-coffee-pos-v1:'+profile.id+':'+branch;
 function readSaved(){
   try {
@@ -126,9 +126,29 @@ function showVariant(){
     input.type='checkbox';input.value=t.id;label.append(input,document.createTextNode(' '+t.name+' · '+money(t.price)));$('extras').append(label);
   }
 }
+let toastTimer;
+function cartToast(qty,label){
+  const node=$('cart-toast');
+  clearTimeout(toastTimer);
+  node.textContent='Đã thêm '+qty+' × '+label;
+  node.classList.add('on');
+  toastTimer=setTimeout(()=>{node.classList.remove('on');node.textContent='';},2400);
+}
+function changeQty(delta){
+  const input=$('quantity');
+  const n=Number.parseInt(input.value,10);
+  input.value=String(Math.max(1,Math.min(99,(Number.isFinite(n)?n:1)+delta)));
+}
+function openCart(focusPayment){
+  const dialog=$('cart-panel');
+  $('checkout-status').textContent='';
+  if(!dialog.open)dialog.showModal();
+  if(focusPayment){if(pending)$('pay').focus();else $('cash').focus();}
+  else $('close-cart').focus();
+}
 function openProduct(g){
   if(pending||busy||!branch)return;
-  current=g;$('pick-name').textContent=g.label;$('note').value='';
+  current=g;$('pick-name').textContent=g.label;$('note').value='';$('quantity').value='1';
   $('size').replaceChildren(...g.variants.filter(v=>v.available).map(v=>new Option(v.size+' · '+money(v.unit_price),v.size)));
   showVariant();$('pick').showModal();
 }
@@ -260,19 +280,25 @@ async function start(){
     $('sale').hidden=false;
     $('branch').addEventListener('change',()=>loadBranch($('branch').value));
     $('search').addEventListener('input',renderProducts);
-    $('open-cart').addEventListener('click',()=>$('cart-panel').focus());
-    $('open-payment').addEventListener('click',()=>{if(pending)$('pay').focus();else $('cash').focus();});
+    $('open-cart').addEventListener('click',()=>openCart(false));
+    $('open-payment').addEventListener('click',()=>openCart(true));
+    $('close-cart').addEventListener('click',()=>$('cart-panel').close());
+    $('cart-panel').addEventListener('cancel',e=>{if(busy)e.preventDefault();});
+    $('less').addEventListener('click',()=>changeQty(-1));
+    $('more').addEventListener('click',()=>changeQty(1));
     $('size').addEventListener('change',showVariant);
     $('cancel').addEventListener('click',()=>$('pick').close());
     $('configure').addEventListener('submit',e=>{
       e.preventDefault();if(pending||busy||!current)return;
       const v=current.variants.find(x=>x.size===$('size').value&&x.available);
       if(!v||cart.length>=50){tell('Giỏ đã đủ 50 dòng hoặc món không còn bán được.',true);return;}
+      const qty=Number($('quantity').value);
+      if(!Number.isInteger(qty)||qty<1||qty>99){$('quantity').reportValidity();return;}
       const ids=new Set([...$('extras').querySelectorAll('input:checked')].map(x=>x.value));
       const ts=v.toppings.filter(t=>ids.has(t.id));
-      cart.push({sku:v.sku,label:v.label,size:v.size,qty:1,note:$('note').value,
+      cart.push({sku:v.sku,label:v.label,size:v.size,qty,note:$('note').value,
         unit:v.unit_price+ts.reduce((sum,t)=>sum+t.price,0),toppings:ts.map(t=>t.id),toppingNames:ts.map(t=>t.name)});
-      save();$('pick').close();renderCart();
+      save();$('pick').close();renderCart();cartToast(qty,v.label);
     });
     $('checkout').addEventListener('submit',pay);
     if($('branch').value)await loadBranch($('branch').value);else tell('Chọn chi nhánh để mở danh mục thử.');
