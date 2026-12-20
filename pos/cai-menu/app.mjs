@@ -138,7 +138,7 @@ async function start(){
    if(p.role==='OWNER'){$('home-link').href='/owner/';$('menu-delegation').hidden=false;managers();}
    const access=await resolveCoffeePosAccess({sb,profile:p,requestedView:'menu'});
    const list=access.branches.filter(b=>b.permissions.includes('MANAGE_MENU'));
-   if(!list.length){tell('Tài khoản chưa có quyền sửa menu thử.',true);return;}
+   if(!list.length){tell('Tài khoản chưa có quyền sửa menu.',true);return;}
    $('branch').replaceChildren(new Option('Chọn chi nhánh',''),...list.map(b=>new Option(b.name,b.branchId)));
    $('branch').addEventListener('change',choose);$('new-item').addEventListener('click',()=>form(null));
    $('size').addEventListener('input',()=>$('size').setCustomValidity(''));
@@ -146,6 +146,6 @@ async function start(){
    if(list.length)$('branch').value=list[0].branchId;
    $('menu-search').addEventListener('input',()=>{if(latestMenu)render(latestMenu);});
    $('manage').hidden=false;choose();
- }catch{$('login').hidden=false;tell('Chưa xác minh được phiên. Đăng nhập qua WebApp MAGASIN Coffee.',true);}
+ }catch{(document.documentElement.dataset.embeddedMenu ? $('login-embedded') : $('login')).hidden=false;tell('Chưa xác minh được phiên. Đăng nhập qua WebApp MAGASIN Coffee.',true);}
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
