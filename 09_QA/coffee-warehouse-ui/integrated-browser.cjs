@@ -58,7 +58,7 @@ const files={'/':'index.html','/ui.mjs':'ui.mjs','/ui.css':'ui.css','/rpc-adapte
    res.setHeader('Content-Type',(path.endsWith('.mjs')?'text/javascript':path.endsWith('.css')?'text/css':'text/html')+'; charset=utf-8');
    const code=await readFile(join(__dirname,path),'utf8');
    res.end(path==='index.html'?code.replace('./start.mjs','./integrated-harness.mjs').replace('</select></label></header>','<option value="ACCOUNTANT">Kế toán thử</option></select></label></header>').replace('Không ghi vào quầy bán, Supabase hay Sapo. Tải lại sẽ xóa phiên thử.','Môi trường thử PostgreSQL riêng, không kết nối chính thức.'):code);
-  }catch(error){if(!res.headersSent)res.setHeader('Content-Type','application/json');res.end(JSON.stringify({data:null,error:error.message}));}
+  }catch(error){console.log('Synthetic fixture request error:',req.url,error.message);if(!res.headersSent)res.setHeader('Content-Type','application/json');res.end(JSON.stringify({data:null,error:error.message}));}
  });
  await new Promise(ok=>server.listen(0,'127.0.0.1',ok));origin='http://127.0.0.1:'+server.address().port;
  const browser=await chromium.launch();
@@ -67,7 +67,7 @@ const files={'/':'index.html','/ui.mjs':'ui.mjs','/ui.css':'ui.css','/rpc-adapte
   await ctx.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
   const p=await ctx.newPage(), failures=[];p.on('pageerror',err=>failures.push(err.message));await p.goto(origin);
   const b=name=>p.getByRole('button',{name,exact:true}), label=name=>p.getByLabel(name,{exact:true}), t=name=>p.getByText(name,{exact:true});
-  const waitMsg=msg=>p.waitForFunction(v=>document.querySelector('#notice')?.textContent===v,msg);
+  const waitMsg=async msg=>{try{await p.waitForFunction(v=>document.querySelector('#notice')?.textContent===v,msg,{timeout:5000});}catch(error){console.error('Expected status:',msg,'actual:',await p.locator('#notice').innerText(),'page errors:',failures);throw error;}};
   const role=mode=>label('Vai trò thử').selectOption(mode);
   const screenshot=async name=>{if(process.env.WAREHOUSE_QA_IMAGES){await mkdir(process.env.WAREHOUSE_QA_IMAGES,{recursive:true});await p.screenshot({path:join(process.env.WAREHOUSE_QA_IMAGES,name),fullPage:true});}};
   await label('Sữa · ml').fill('1000');await label('Trân châu · g').fill('600');await b('Lưu nhập kho').click();await waitMsg('Đã nhập kho tổng.');
