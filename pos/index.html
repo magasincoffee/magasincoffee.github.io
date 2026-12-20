@@ -6,10 +6,10 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Bán hàng thử | MAGASIN Coffee</title>
 <link rel="stylesheet" href="./pos.css">
-<link rel="stylesheet" href="./counter-layout.css?v=1">
+<link rel="stylesheet" href="./counter-layout.css?v=2">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
 <script src="/02_CORE/shared/shared-core-v1.js?v=20261003-sched-ui-009" defer></script>
-<script src="./app.mjs" type="module"></script>
+<script src="./app.mjs?v=2" type="module"></script>
 </head>
 <body class="counter-page">
 <header><strong>MAGASIN Coffee</strong><nav aria-label="Điều hướng"><a href="/pos/" aria-current="page">Bán hàng</a><a href="/employee/#dashboard">Nhân viên</a><details id="more-nav" hidden><summary>Thao tác</summary><div class="nav-options"><a href="/pos/cai-menu/" id="menu-link" hidden>Cài menu</a><a href="/pos/chot-ca/" id="shift-link" hidden>Chốt ca</a><a href="/pos/pha-che/" id="prep-link" hidden>Pha chế</a></div></details><a href="/03_PLATFORM/01_AUTH/" id="login" hidden>Đăng nhập</a></nav></header>
@@ -26,14 +26,18 @@
           <div class="tile-column"><h2 id="menu-heading">Tất cả món</h2><div id="products" class="products"></div></div>
         </div>
       </section>
-      <section id="cart-panel" class="cart" tabindex="-1"><h2>Giỏ hàng</h2><ul id="cart"></ul>
-        <form id="checkout"><label for="cash">Tiền khách đưa (thử)</label><input id="cash" inputmode="numeric" pattern="[0-9]+" required>
-          <button id="pay" type="submit" disabled>Lưu đơn tiền mặt thử</button>
-        </form><section id="receipt" hidden aria-live="polite"></section></section>
     </div>
     <aside class="counter-dock" aria-label="Tổng tiền và thanh toán"><div class="dock-content"><div class="dock-totals"><strong id="total">0 đ</strong><span id="item-count">0 món</span></div><button type="button" class="dock-secondary" id="open-cart">Xem giỏ</button><button type="button" id="open-payment" disabled>Thanh toán thử</button></div></aside>
   </section>
-  <dialog id="pick"><form id="configure"><h2 id="pick-name"></h2><label>Size <select id="size"></select></label><fieldset id="extras"><legend>Topping</legend></fieldset>
+  <div id="cart-toast" class="cart-toast" role="status" aria-live="polite" aria-atomic="true"></div>
+  <dialog id="cart-panel" class="cart" aria-labelledby="cart-title"><div class="actions cart-dialog-head"><h2 id="cart-title">Giỏ hàng</h2><button type="button" id="close-cart">Đóng</button></div>
+    <ul id="cart"></ul>
+    <form id="checkout"><label for="cash">Tiền khách đưa (thử)</label><input id="cash" inputmode="numeric" pattern="[0-9]+" required>
+      <button id="pay" type="submit" disabled>Lưu đơn tiền mặt thử</button>
+    </form><p id="checkout-status" role="status" aria-live="polite"></p><section id="receipt" hidden aria-live="polite"></section>
+  </dialog>
+  <dialog id="pick"><form id="configure"><h2 id="pick-name"></h2><div class="pick-controls"><label>Size <select id="size"></select></label><div><label for="quantity">Số lượng</label>
+    <div class="quantity-control"><button type="button" id="less" aria-label="Giảm số lượng">−</button><input type="number" id="quantity" inputmode="numeric" min="1" max="99" step="1" value="1" required><button type="button" id="more" aria-label="Tăng số lượng">+</button></div></div></div><fieldset id="extras"><legend>Topping</legend></fieldset>
     <label>Ghi chú <input id="note" maxlength="120" placeholder="Ít đá, ít đường…"></label>
     <div class="actions"><button type="button" id="cancel">Quay lại</button><button type="submit">Thêm vào giỏ</button></div></form>
   </dialog>

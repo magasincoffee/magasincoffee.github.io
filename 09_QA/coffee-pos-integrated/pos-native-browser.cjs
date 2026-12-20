@@ -82,6 +82,21 @@ const type={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs'
        dock:getComputedStyle(dock).position==='fixed'&&Math.abs(dock.getBoundingClientRect().bottom-innerHeight)<2};
    });
    assert.deepEqual(geometry,{left:true,square:true,cols:2,dock:true});
+   assert.equal(await page.getByRole('dialog',{name:'Giỏ hàng'}).count(),0);
+   if(width===360){
+     await tile.click();
+     await page.getByRole('checkbox',{name:/Trân châu/}).check();
+     await page.getByRole('button',{name:'Tăng số lượng'}).click();
+     await page.getByRole('button',{name:'Thêm vào giỏ'}).click();
+     await page.getByText('Đã thêm 2 × Trà sữa').waitFor();
+     assert.equal(await page.locator('#total').textContent(),'104.000 đ');
+     assert.equal(await page.getByRole('dialog',{name:'Giỏ hàng'}).count(),0);
+     await page.getByRole('button',{name:'Xem giỏ'}).click();
+     await page.getByText('2 × Trà sữa · L').waitFor();
+     await page.getByRole('button',{name:'Bỏ',exact:true}).click();
+     await page.getByRole('button',{name:'Đóng',exact:true}).click();
+     assert.equal(await page.locator('#total').textContent(),'0 đ');
+   }
    await tile.click();
    await page.getByRole('checkbox',{name:/Trân châu/}).check();
    await page.getByRole('button',{name:'Thêm vào giỏ'}).click();
