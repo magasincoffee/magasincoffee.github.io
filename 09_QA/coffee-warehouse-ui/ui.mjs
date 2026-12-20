@@ -11,6 +11,7 @@ const status=(s,error=false)=>{$('notice').dataset.error=String(error);$('notice
 const number=(name,label,value='',zero=false,optional=false)=>'<label>'+e(label)+'<input name="'+e(name)+'" type="number" inputmode="numeric" min="'+(zero?0:1)+'" step="1" max="10000000" '+(optional?'':'required')+' value="'+e(value)+'"></label>';
 const opt=(value,name)=>'<option value="'+e(value)+'">'+e(name)+'</option>';
 const list=(rows,fn)=>'<ul class="compact">'+rows.map(x=>'<li>'+fn(x)+'</li>').join('')+'</ul>';
+const transferLabel=id=>String(id).length>16?'PX-'+String(id).slice(0,8).toUpperCase():id;
 const goods=(sku,n)=>e(label(sku).name)+dash+qty(n)+' '+e(label(sku).unit);
 const box=(title,inside)=>'<article class="card"><h3>'+title+'</h3>'+inside+'</article>';
 const empty=s=>'<p class="muted">'+e(s)+'</p>';
@@ -23,8 +24,8 @@ function transfers(){
  (site==='CENTRAL'&&data.role==='OWNER'?form('DISPATCH_TRANSFER','Xuất từ kho tổng','<label>Kho nhận<select name="branch" aria-label="Kho nhận" required>'+data.sites.filter(s=>s.code!=='CENTRAL').map(s=>opt(s.code,s.name)).join('')+'</select></label>'+catalogInputs(),'Xuất hàng'):'')+
  (relevant.length?relevant.map(t=>{
   const info=list(t.lines,l=>goods(l.sku,l.qty)+(t.state==='RECEIVED'?' · tốt '+qty(l.good)+' · hư '+qty(l.damaged)+' · thiếu '+qty(l.missing):''));
-  return box(e(t.id)+' · '+e(siteName(t.branch)),'<span class="badge '+(t.state==='RECEIVED'?'good':'warn')+'">'+(t.state==='RECEIVED'?'Đã nhận':'Đang giao')+'</span>'+info+
-   (t.state==='IN_TRANSIT'&&site===t.branch?form('RECEIVE_TRANSFER','Kiểm nhận '+t.id,t.lines.map(l=>'<fieldset><legend>'+goods(l.sku,l.qty)+'</legend><div class="receipt">'+number('good-'+l.sku,'Tốt · '+label(l.sku).name,l.qty,true)+number('damaged-'+l.sku,'Hư · '+label(l.sku).name,0,true)+'</div></fieldset>').join(''),'Xác nhận nhận hàng',t.id):''));
+  return box(e(transferLabel(t.id))+' · '+e(siteName(t.branch)),'<span class="badge '+(t.state==='RECEIVED'?'good':'warn')+'">'+(t.state==='RECEIVED'?'Đã nhận':'Đang giao')+'</span>'+info+
+   (t.state==='IN_TRANSIT'&&site===t.branch?form('RECEIVE_TRANSFER','Kiểm nhận '+transferLabel(t.id),t.lines.map(l=>'<fieldset><legend>'+goods(l.sku,l.qty)+'</legend><div class="receipt">'+number('good-'+l.sku,'Tốt · '+label(l.sku).name,l.qty,true)+number('damaged-'+l.sku,'Hư · '+label(l.sku).name,0,true)+'</div></fieldset>').join(''),'Xác nhận nhận hàng',t.id):''));
  }).join(''):empty('Kho này chưa có phiếu chuyển.'));
 }
 function counts(){

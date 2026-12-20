@@ -67,7 +67,7 @@ const files={'/':'index.html','/ui.mjs':'ui.mjs','/ui.css':'ui.css','/rpc-adapte
   await ctx.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
   const p=await ctx.newPage(), failures=[];p.on('pageerror',err=>failures.push(err.message));await p.goto(origin);
   const b=name=>p.getByRole('button',{name,exact:true}), label=name=>p.getByLabel(name,{exact:true}), t=name=>p.getByText(name,{exact:true});
-  const waitMsg=async msg=>{try{await p.waitForFunction(v=>document.querySelector('#notice')?.textContent===v,msg,{timeout:5000});}catch(error){console.error('Expected status:',msg,'actual:',await p.locator('#notice').innerText(),'page errors:',failures,'fields:',await p.locator('form input').evaluateAll(xs=>xs.map(x=>[x.name,x.value,x.validity.valid,x.validationMessage])));throw error;}};
+  const waitMsg=async msg=>{try{await p.waitForFunction(v=>document.querySelector('#notice')?.textContent===v,msg,{timeout:5000});}catch(error){console.error('Expected status:',msg,'actual:',await p.locator('#notice').innerText(),'page errors:',failures,'receipt events:',await p.evaluate(()=>window.__testReceiptEvents),'fields:',await p.locator('form input').evaluateAll(xs=>xs.map(x=>[x.name,x.value,x.validity.valid,x.validationMessage])));throw error;}};
   const role=mode=>label('Vai trò thử').selectOption(mode);
   const screenshot=async name=>{if(process.env.WAREHOUSE_QA_IMAGES){await mkdir(process.env.WAREHOUSE_QA_IMAGES,{recursive:true});await p.screenshot({path:join(process.env.WAREHOUSE_QA_IMAGES,name),fullPage:true});}};
   await label('Sữa · ml').fill('1000');await label('Trân châu · g').fill('600');await b('Lưu nhập kho').click();await waitMsg('Đã nhập kho tổng.');
@@ -85,8 +85,10 @@ const files={'/':'index.html','/ui.mjs':'ui.mjs','/ui.css':'ui.css','/rpc-adapte
   await role('CN1');await t('Tồn tại Chi nhánh 1').waitFor();await b('Chuyển kho').click();await t('Đang giao').waitFor();
   await label('Tốt · Sữa').fill('500');await label('Hư · Sữa').fill('50');
   await label('Tốt · Trân châu').fill('150');await label('Hư · Trân châu').fill('20');
+  await p.evaluate(()=>{window.__testReceiptEvents=[];for(const name of ['click','submit','invalid'])document.addEventListener(name,event=>window.__testReceiptEvents.push([name,event.target.tagName,event.target.textContent.slice(0,30)]),true);});
+  await b('Xác nhận nhận hàng').click();
+  await waitMsg('Đã ghi nhận số tốt, hư và thiếu.');await p.getByText('tốt 500 · hư 50 · thiếu 50').waitFor();
   await screenshot('nhan-kho-chi-nhanh.png');
-  await b('Xác nhận nhận hàng').click();await waitMsg('Đã ghi nhận số tốt, hư và thiếu.');await p.getByText('tốt 500 · hư 50 · thiếu 50').waitFor();
   await b('Thử đơn').click();await b('Xác nhận chuyển pha').click();await waitMsg('Đã trừ tồn cho đơn chuyển pha.');
   await b('Xác nhận chuyển pha').click();await waitMsg('Đơn đã ghi nhận, không trừ tồn lần hai.');
   await b('Hủy đơn mẫu').click();await t('Hủy trước pha · đã hoàn tồn').waitFor();
