@@ -12,6 +12,7 @@ export function createMenuComponents({rpc,refresh,announce,onPending}){
  };
  const label=(copy,n)=>{
   const l=node('label');l.htmlFor=n.id;
+  if(n.tagName==='SELECT')n.setAttribute('aria-label',copy);
   if(n.type==='checkbox')l.append(n,node('span',copy));else l.append(node('span',copy),n);
   return l;
  };
