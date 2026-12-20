@@ -1,3 +1,4 @@
+import {formatTopping,formatLegacyTopping} from './topping-label.mjs';
 import { resolveCoffeePosAccess } from '/02_CORE/pos/pos-actor-access.mjs';
 
 const $=(id)=>document.getElementById(id);
@@ -35,7 +36,7 @@ function renderCart(){
   const rows=cart.map((x,i)=>{
     const li=el('li','');
     const label=el('span',x.qty+' × '+x.label+' · '+x.size);
-    label.append(document.createElement('br'),el('small',x.toppingNames.join(', ')));
+    label.append(document.createElement('br'),el('small',(x.toppingNames.length?x.toppingNames.map(formatLegacyTopping).join(', '):'Không topping')));
     const right=el('span',money(x.unit*x.qty)+' ');
     const remove=button('Bỏ',()=>{if(pending||busy)return; cart.splice(i,1);save();renderCart();});
     remove.disabled=Boolean(pending||busy);right.append(remove);li.append(label,right);return li;
@@ -119,7 +120,7 @@ function renderProducts(){
   if(!filtered.length)$('products').append(el('p',groups.length?'Không tìm thấy món.':'Chi nhánh chưa có menu thử.'));
 }
 const MAX_TOPPING_PORTIONS=12;
-const toppingText=(name,parts)=>parts>1?name+' ×'+parts:name;
+const toppingText=formatTopping;
 function currentVariant(){return current?.variants.find(x=>x.size===$('size').value);}
 function updateItemTotal(){
   const v=currentVariant();
@@ -235,7 +236,7 @@ function receiptImage(r){
   ctx.font='600 25px system-ui';
   const list=r.items.map(i=>{
     ctx.font='600 25px system-ui';const title=lines(i.qty+' × '+i.name,labelMax);
-    ctx.font='400 19px system-ui';const detail=lines([i.size,...(Array.isArray(i.toppings)?i.toppings.map(t=>toppingText(t.name,t.quantity??1)):[]),i.note].filter(Boolean).join(' · '),labelMax);
+    ctx.font='400 19px system-ui';const detail=lines([i.size,...(Array.isArray(i.toppings)&&i.toppings.length?i.toppings.map(t=>toppingText(t.name,t.quantity??1)):['Không topping']),i.note].filter(Boolean).join(' · '),labelMax);
     return {title,detail,amount:i.amount,h:Math.max(63,title.length*31+detail.length*25+18)};
   });
   canvas.width=w;canvas.height=365+list.reduce((n,x)=>n+x.h,0);

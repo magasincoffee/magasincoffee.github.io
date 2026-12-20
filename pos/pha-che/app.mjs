@@ -1,3 +1,4 @@
+import {formatLegacyTopping} from '../topping-label.mjs';
 import {resolveCoffeePosAccess} from '/02_CORE/pos/pos-actor-access.mjs';
 const $=(id)=>document.getElementById(id);
 const stages={
@@ -24,7 +25,7 @@ function render(list){
     card.append(el('h2','Đơn '+code),el('p',state.label+' · '+stamp.format(new Date(row.created_at))));
     const ul=el('ul','');
     for(const item of row.items){
-      const li=el('li',[item.qty+' × '+item.name,item.size,...(Array.isArray(item.toppings)?item.toppings:[]),item.note].filter(Boolean).join(' · '));
+      const li=el('li',[item.qty+' × '+item.name,item.size,...(Array.isArray(item.toppings)&&item.toppings.length?item.toppings.map(formatLegacyTopping):['Không topping']),item.note].filter(Boolean).join(' · '));
       ul.append(li);
     }
     const btn=el('button',state.action);btn.type='button';btn.addEventListener('click',()=>step(row,state.next));
