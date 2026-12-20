@@ -55,6 +55,20 @@ async function focusEvidence(page,selector){
 
 const browser=await chromium.launch({headless:true});
 try{
+ await check("owner_source_readiness_reports_partial_data",async()=>{
+  const ctx=await newContext(browser,1280,900);
+  const page=await ctx.newPage();
+  try {
+    for(const url of ["/04_OWNER/","/04_OWNER/ControlTower/"]){
+      await page.goto(BASE+url,{waitUntil:"domcontentloaded",timeout:20000});
+      await page.waitForFunction(()=>document.body.dataset.ownerOverviewLoading==="false");
+      const badge=page.locator("#overallState");
+      if(await badge.getAttribute("data-state")!=="partial" || !(await badge.textContent()).includes("Dữ liệu còn thiếu"))
+        throw new Error("Expected honest partial-source status for " + url);
+    }
+    return "Both Owner surfaces report partial data when Inventory and SOP are unconnected";
+  }finally{await ctx.close();}
+ });
  await check("ui2_014_auth_loading_then_allowed",async()=>{
   const ctx=await newContext(browser,1280,900);
   const page=await ctx.newPage();
