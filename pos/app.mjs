@@ -181,7 +181,13 @@ function openProduct(g){
   if(pending||busy||!branch)return;
   current=g;toppingParts=new Map();$('pick-name').textContent=g.label;$('note').value='';$('quantity').value='1';
   const available=g.variants.filter(v=>v.available);
-  $('size').replaceChildren(...available.map(v=>new Option(v.size,v.size)));
+  const originalDefault=available[0]?.size;
+  const order={M:0,L:1,'1L':2,'1000ML':2};
+  const sizeRank=s=>Object.hasOwn(order,s.toUpperCase())?order[s.toUpperCase()]:3;
+  const displaySize=s=>['1L','1000ML'].includes(s.toUpperCase())?'1 lít':s;
+  available.sort((a,b)=>sizeRank(a.size)-sizeRank(b.size));
+  $('size').replaceChildren(...available.map(v=>new Option(displaySize(v.size),v.size)));
+  if(originalDefault)$('size').value=originalDefault;
   const sizes=$('size-options');
   sizes.replaceChildren(...available.map(v=>{
     const control=button(v.size,()=>{
@@ -190,7 +196,8 @@ function openProduct(g){
       showVariant();
     });
     control.dataset.size=v.size;control.setAttribute('aria-pressed',String(v.size===$('size').value));
-    control.setAttribute('aria-label','Size '+v.size+' · '+money(v.unit_price));
+    control.setAttribute('aria-label','Size '+displaySize(v.size)+' · '+money(v.unit_price));
+    control.replaceChildren(el('strong',displaySize(v.size)),el('small',money(v.unit_price)));
     return control;
   }));
   showVariant();$('pick').showModal();

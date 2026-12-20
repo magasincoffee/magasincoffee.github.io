@@ -1,7 +1,7 @@
 name: Coffee POS isolated checkout (PG17)
 on:
   push:
-    branches: ['qa/coffee-pos-integrated-20261220', 'qa/coffee-pos-layout-20261220', 'qa/coffee-pos-qty-20261220', 'qa/coffee-pos-toppings-20261220']
+    branches: ['qa/coffee-pos-integrated-20261220', 'qa/coffee-pos-layout-20261220', 'qa/coffee-pos-qty-20261220', 'qa/coffee-pos-toppings-20261220', 'qa/coffee-pos-size-prices-20261220']
     paths:
       - 'pos/**'
       - '09_QA/coffee-pos-integrated/**'
@@ -20,9 +20,10 @@ jobs:
       github.ref == 'refs/heads/qa/coffee-pos-layout-20261220' ||
       github.ref == 'refs/heads/qa/coffee-pos-qty-20261220' ||
       github.ref == 'refs/heads/qa/coffee-pos-toppings-20261220' ||
+      github.ref == 'refs/heads/qa/coffee-pos-size-prices-20261220' ||
       (github.event_name == 'pull_request' &&
        github.event.pull_request.head.repo.full_name == github.repository &&
-       (github.head_ref == 'qa/coffee-pos-integrated-20261220' || github.head_ref == 'qa/coffee-pos-layout-20261220' || github.head_ref == 'qa/coffee-pos-qty-20261220' || github.head_ref == 'qa/coffee-pos-toppings-20261220'))
+       (github.head_ref == 'qa/coffee-pos-integrated-20261220' || github.head_ref == 'qa/coffee-pos-layout-20261220' || github.head_ref == 'qa/coffee-pos-qty-20261220' || github.head_ref == 'qa/coffee-pos-toppings-20261220' || github.head_ref == 'qa/coffee-pos-size-prices-20261220'))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     services:
