@@ -107,7 +107,8 @@ const dateVN=offset=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh
   }
   await next('manager');
   await p.getByText('Việc thử và đánh giá',{exact:true}).click();
-  assert.equal(await p.getByLabel('Kết quả đề xuất').locator('option[value="PASS"]').isDisabled(),true);
+  await p.getByText('Chỉ chốt “Đạt” khi đã xác nhận mọi việc.',{exact:true}).waitFor();
+  assert.equal(await p.getByLabel('Kết quả đề xuất').locator('option[value="PASS"]').evaluate(node=>node.disabled),true);
   await next('hire');
   await p.getByRole('button',{name:'Báo hoàn thành: '+names[0]}).click();
   await p.getByText('Đã gửi người kèm xác nhận.',{exact:true}).waitFor();
