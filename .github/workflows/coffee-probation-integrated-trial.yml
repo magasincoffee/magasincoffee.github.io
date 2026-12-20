@@ -1,0 +1,49 @@
+name: Coffee probation integrated trial (PG17)
+on:
+  push:
+    branches: ['draft/coffee-probation-integrated-20261220']
+    paths: ['09_QA/coffee-probation-ui/**', '09_QA/coffee-probation-trial/**', '.github/workflows/coffee-probation-integrated-trial.yml']
+  pull_request:
+    paths: ['09_QA/coffee-probation-ui/**', '09_QA/coffee-probation-trial/**', '.github/workflows/coffee-probation-integrated-trial.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.ref == 'refs/heads/draft/coffee-probation-integrated-20261220' || (github.event_name == 'pull_request' && github.head_ref == 'draft/coffee-probation-integrated-20261220' && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: fixture
+          POSTGRES_DB: coffee_probation_qa
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres -d coffee_probation_qa" --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGDATABASE: coffee_probation_qa
+      PGUSER: postgres
+      PGPASSWORD: fixture
+      PROBATION_SCREENSHOTS: ${{ runner.temp }}/probation-qa
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Verify isolated database and prepare trial schema
+        run: |
+          if ! command -v psql >/dev/null; then sudo apt-get update && sudo apt-get install -y postgresql-client; fi
+          psql -X -v ON_ERROR_STOP=1 -f 09_QA/coffee-probation-trial/isolation.test.sql
+      - name: Test real app adapter against loopback fixture
+        run: |
+          npm install --prefix "$RUNNER_TEMP/probation" --ignore-scripts --no-audit --no-fund playwright@1.55.0
+          "$RUNNER_TEMP/probation/node_modules/.bin/playwright" install --with-deps chromium
+          NODE_PATH="$RUNNER_TEMP/probation/node_modules" node 09_QA/coffee-probation-ui/integrated-browser.cjs
+      - name: Upload synthetic role screenshots
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coffee-probation-synthetic
+          path: ${{ env.PROBATION_SCREENSHOTS }}
