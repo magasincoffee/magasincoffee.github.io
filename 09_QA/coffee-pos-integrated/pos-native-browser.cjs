@@ -153,10 +153,12 @@ const type={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs'
   await sellerEntry.page.getByLabel('Chi nhánh').selectOption({label:'CN thứ hai'});
   await sellerEntry.page.getByRole('button',{name:/Trà sữa/}).waitFor();
   await sellerEntry.page.getByRole('link',{name:'Nhân viên'}).click();
-  await sellerEntry.page.getByRole('link',{name:'Bán hàng',exact:true}).waitFor();
+  const orderCta=sellerEntry.page.getByRole('link',{name:'Chuyển sang Order',exact:true});
+  await orderCta.waitFor();
+  assert.ok((await orderCta.boundingBox()).height>=42);
   await sellerEntry.page.frameLocator('#app').getByText('Hôm nay').waitFor();
   assert.equal(await sellerEntry.page.getByRole('link',{name:'Nhân viên',exact:true}).getAttribute('aria-current'),'page');
-  await sellerEntry.page.getByRole('link',{name:'Bán hàng',exact:true}).click();
+  await sellerEntry.page.getByRole('link',{name:'Chuyển sang Order',exact:true}).click();
   await sellerEntry.page.getByRole('button',{name:/Trà sữa/}).waitFor();
   assert.equal(await sellerEntry.page.getByLabel('Chi nhánh').inputValue(),'20000000-0000-0000-0000-000000000002');
   await sellerEntry.ctx.close();
