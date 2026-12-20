@@ -4,6 +4,7 @@ create table coffee_pos_native_v1.photos (
  branch uuid not null, sku text not null, base64_jpeg text not null,
  primary key(branch,sku)
 );
+alter table coffee_pos_native_v1.photos enable row level security;
 revoke all on coffee_pos_native_v1.photos from public,anon,authenticated,service_role;
 create function coffee_pos_native_v1.photo(p_branch uuid,p_op text,p_sku text,p_jpeg text)
 returns jsonb language plpgsql security definer set search_path='' as $fn$

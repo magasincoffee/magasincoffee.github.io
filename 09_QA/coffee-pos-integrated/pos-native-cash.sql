@@ -33,6 +33,11 @@ create table coffee_pos_native_v1.prep_queue (
  order_id uuid primary key references coffee_pos_native_v1.orders(id) on delete restrict,
  branch uuid not null, items jsonb not null, stage text not null default 'QUEUED'
 );
+alter table coffee_pos_native_v1.menu enable row level security;
+alter table coffee_pos_native_v1.toppings enable row level security;
+alter table coffee_pos_native_v1.register_shift enable row level security;
+alter table coffee_pos_native_v1.orders enable row level security;
+alter table coffee_pos_native_v1.prep_queue enable row level security;
 revoke all on all tables in schema coffee_pos_native_v1 from public,anon,authenticated,service_role;
 
 create function coffee_pos_native_v1.checkout(
