@@ -2,3 +2,21 @@
 .menu-sizes li{display:flex;align-items:center;justify-content:space-between;gap:.45rem;padding:.35rem 0;border-top:1px solid #e4eae2}
 .menu-sizes li small{display:block;color:#4f6156;margin-top:.12rem}
 .menu-sizes li button{flex-shrink:0}
+
+[hidden]{display:none!important}
+#menu-tabs{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:4px;background:#e9eeeb;border-radius:12px;padding:4px;margin:12px 0 18px;max-width:540px}
+#menu-tabs button{min-height:44px;border:1px solid transparent;background:transparent;padding:6px 4px;color:#30383b;border-radius:9px;white-space:normal}
+#menu-tabs button[aria-selected="true"]{background:#fff;border-color:#d8dadf;color:#1c3e2b;font-weight:700}
+#menu-tabs button:focus-visible,#component-edit :focus-visible{outline:3px solid #3d71c1;outline-offset:2px}
+.menu-settings-list{display:grid;gap:8px;max-width:720px}
+.menu-settings-list article{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid #dfe6df;border-radius:12px;background:white}
+.menu-settings-list article h3,.menu-settings-list article p{margin:0}
+.menu-settings-list article p{font-size:.9rem}
+.menu-product-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.menu-product-actions button,.menu-settings-list button{min-height:44px}
+#component-edit{max-height:calc(100dvh - 24px);max-width:min(calc(100vw - 24px),540px)}
+#component-edit label:has(input[type=checkbox]){display:flex;align-items:center;min-height:42px;gap:8px}
+#component-edit label input[type=checkbox]{width:20px;height:20px}
+#component-fields>p{margin:.4rem 0}
+
+.prep-grid .menu-product-actions button{width:auto;flex:1 1 120px}

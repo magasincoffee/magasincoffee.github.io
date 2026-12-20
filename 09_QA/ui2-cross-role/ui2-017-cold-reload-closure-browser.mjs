@@ -86,7 +86,11 @@ function attachDiagnostics(page,label){
         // from this bounded Manager navigation are expected; never mask 4xx/5xx.
         url.startsWith(BASE+"/05_MANAGER/SchedulingV2/") ||
         url.startsWith(BASE+"/02_CORE/ui/") ||
-        url.startsWith(BASE+"/02_CORE/shared/")
+        url.startsWith(BASE+"/02_CORE/shared/") ||
+        // The menu entry module is loaded only to discover privileges in this shell.
+        // The cold route deliberately tears down the old shell; cover its exact import graph.
+        (r.method()==="GET" && ["/02_CORE/pos/coffee-menu-in-shell.mjs?v=2", "/02_CORE/pos/pos-actor-access.mjs",
+         "/02_CORE/pos/employee-pos-entry.mjs"].some(asset=>url===BASE+asset))
       ))
     );
     if(expectedNavigationAbort){
@@ -95,7 +99,12 @@ function attachDiagnostics(page,label){
     }
     report.diagnostics.request_failures.push(label+": "+r.method()+" "+url+" "+errorText);
   });
-  page.on("response",r=>{if(r.status()>=500)report.diagnostics.http_errors.push(label+": "+r.status()+" "+r.url())});
+  page.on("response",r=>{
+    const url=new URL(r.url()), expectedOrigin=new URL(BASE).origin;
+    const isMenuEntryAsset=url.origin===expectedOrigin&&["/02_CORE/pos/coffee-menu-in-shell.mjs",
+      "/02_CORE/pos/pos-actor-access.mjs","/02_CORE/pos/employee-pos-entry.mjs"].includes(url.pathname);
+    if(r.status()>=500||(isMenuEntryAsset&&r.status()>=400)) report.diagnostics.http_errors.push(label+": "+r.status()+" "+r.url());
+  });
 }
 
 async function iframeSrc(page,id="app"){
@@ -186,6 +195,9 @@ for(const spec of [
 }
 
 const assetSpecs=[
+  ["/02_CORE/pos/coffee-menu-in-shell.mjs?v=2","/pos/cai-menu/?embedded=1&v=5"],
+  ["/02_CORE/pos/pos-actor-access.mjs","resolveCoffeePosAccess"],
+  ["/02_CORE/pos/employee-pos-entry.mjs","selectLanding"],
   ["/02_CORE/ui/magasin-ui-v2-shell.css?v=20261001-ui-unified1","--m-control-touch-height"],
   ["/05_MANAGER/runtime/compat/ui/manager-ui-shell-v2.js?v=20260927-ui2-016","@media(max-width:1024px)"],
   ["/05_MANAGER/Workforce/ui-consolidation-v1.js?v=20261001-ui-unified1","@media(max-width:1024px)"],
@@ -244,4 +256,7 @@ for(const [name,list] of Object.entries(report.diagnostics)){
 add("diagnostics_expected_navigation_aborts","PASS",JSON.stringify({count:report.ignored_navigation_aborts.length,items:report.ignored_navigation_aborts}));
 fs.writeFileSync(path.join(OUT,"ui2-017-cold-reload-closure-report.json"),JSON.stringify(report,null,2));
 console.log("UI2_017_COLD_RELOAD_CLOSURE="+report.status);
-if(report.status!=="PASS")process.exitCode=1;
+if(report.status!=="PASS"){
+  for(const failure of report.checks.filter(check=>check.status!=="PASS")) console.error("[FAIL] "+failure.name+" — "+failure.detail);
+  process.exitCode=1;
+}

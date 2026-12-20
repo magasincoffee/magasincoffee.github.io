@@ -1,20 +1,35 @@
+import {createMenuComponents} from './menu-components.mjs?v=1';
 import {resolveCoffeePosAccess} from '/02_CORE/pos/pos-actor-access.mjs';
 const $=(id)=>document.getElementById(id);
 const fmt=new Intl.NumberFormat('vi-VN');
 const text=(t,s)=>{const n=document.createElement(t);n.textContent=s;return n;};
 let sb,branch='',busy=false,version=0,photo=null,latestMenu=null,shared=false;
 const tell=(s,bad=false)=>{$('notice').textContent=s;$('notice').dataset.error=String(bad);};
-let reservedSizes=[];
+const componentRpc=(b,op,payload={})=>sb.rpc('coffee_pos_menu_components_v1',{p_branch:b,p_op:op,p_payload:payload});
+const components=createMenuComponents({rpc:componentRpc,refresh:list,announce:tell,onPending:value=>{
+ busy=value;$('branch').disabled=value;
+}});
+let reservedSizes=[],itemDraft=null;
 function form(item,product=null){
  if(!branch||busy)return;
- const identity=item||product?.[0];
+ const identity=item||product?.[0],modern=components.enabled(),select=$('category-select');
+ itemDraft={existing:!!identity,last:null};
+ $('category-select-label').hidden=!modern||!!identity;
+ select.disabled=!modern||!!identity;
+ if(modern&&!identity){
+  components.fillCategories(select);
+  if(select.options.length===1){tell('Tạo danh mục món trước khi thêm món.',true);$('tab-categories').click();return;}
+ }
+ $('legacy-group-label').hidden=modern;
+ $('group').disabled=modern;
+ $('product-name-label').hidden=modern&&!!identity;
  reservedSizes=(product||[]).map(i=>i.size.toUpperCase());
- $('editor-title').textContent=item?'Sửa size '+sizeName(item.size):identity?'Thêm size cho '+identity.label:'Thêm món thử';
+ $('editor-title').textContent=item?'Sửa size '+sizeName(item.size):identity?'Thêm size cho '+identity.label:'Thêm món';
  $('sku').value=identity?.sku||'';$('name').value=identity?.label||'';$('group').value=identity?.group_name||'';
  $('size').setCustomValidity('');$('size').value=item?.size||'';$('price').value=item?.unit_price??'';
  photo=null;$('image-file').value='';$('image-preview').hidden=true;$('image-hint').textContent='';
  $('available').checked=item?.available??true;$('sku').readOnly=!!identity;$('size').readOnly=!!item;
- $('name').readOnly=$('group').readOnly=!!identity&&!item;
+ $('name').readOnly=!!identity&&(modern||!item);$('group').readOnly=!!identity&&!item;
  $('edit').showModal();
 }
 const sizeName=s=>['1L','1000ML'].includes(s.toUpperCase())?'1 lít':s;
@@ -42,25 +57,29 @@ function render(data){
      edit.addEventListener('click',()=>form(v,variants));row.append(info,edit);list.append(row);
    }
    const add=text('button','Thêm size');add.type='button';add.addEventListener('click',()=>form(null,variants));
-   card.append(add);return card;
+   card.append(add);components.appendProductActions(card,i);return card;
  }));
  if(!matches.length)$('items').append(text('p',find?'Không tìm thấy món phù hợp.':'Chưa có món trong menu.'));
  tell(data.overflow?'Danh mục vượt giới hạn hiển thị.':shared?'Lưu một lần, áp dụng cho cả 4 chi nhánh.':'Chỉnh sửa áp dụng cho danh mục của chi nhánh này.');
 }
 async function list(){
- if(!branch)return;
+ if(!branch)return false;
  const v=++version,b=branch;latestMenu=null;
- $('items').replaceChildren();$('new-item').disabled=true;tell('Đang đọc menu thử…');
+ $('items').replaceChildren();$('new-item').disabled=true;tell('Đang đọc menu…');
  try{
-   const r=await sb.rpc('coffee_pos_menu_manage_v1',{p_branch:b,p_op:'LIST'});
-   if(v!==version||branch!==b)return;
-   if(r.error)throw Error('load error');
-   render(r.data);$('new-item').disabled=false;
- }catch{if(v===version&&branch===b)tell('Không đọc được menu thử của chi nhánh.',true);}
+   const [r,meta]=await Promise.all([sb.rpc('coffee_pos_menu_manage_v1',{p_branch:b,p_op:'LIST'}),componentRpc(b,'READ')]);
+   if(v!==version||branch!==b)return false;
+   if(r.error||(meta.error&&meta.error.code!=='PGRST202'))throw Error('load error');
+   components.load(b,meta.error?null:meta.data);
+   if(!meta.error&&!components.enabled())throw Error('bad component data');
+   render(r.data);$('new-item').disabled=false;return true;
+ }catch{if(v===version&&branch===b){
+   components.clear();tell('Không đọc được menu của chi nhánh. Tải lại trang để thử lại.',true);
+ }return false;}
 }
 function choose(){
- branch=$('branch').value;version++;$('items').replaceChildren();$('new-item').disabled=true;
- if(branch)list();else tell('Chọn chi nhánh để xem menu thử.');
+ branch=$('branch').value;version++;components.clear();$('items').replaceChildren();$('new-item').disabled=true;
+ if(branch)list();else tell('Chọn chi nhánh để xem menu.');
 }
 async function imageSelected(){
  const file=$('image-file').files[0];photo=null;$('image-preview').hidden=true;
@@ -85,7 +104,7 @@ async function imageSelected(){
  finally{URL.revokeObjectURL(url);$('save').disabled=false;}
 }
 async function save(e){
- e.preventDefault();if(!branch||busy)return;
+ e.preventDefault();if(!branch||busy||!itemDraft)return;
  if(!$('size').readOnly&&reservedSizes.includes($('size').value.trim().toUpperCase())){
    $('size').setCustomValidity('Size này đã có. Dùng Sửa size để đổi giá.');$('size').reportValidity();return;
  }
@@ -94,7 +113,15 @@ async function save(e){
   p_label:$('name').value.trim(),p_group:$('group').value.trim(),p_price:price,p_available:$('available').checked};
  busy=true;$('save').disabled=true;$('branch').disabled=true;
  try{
-   const r=await sb.rpc('coffee_pos_menu_manage_v1',body);
+   let r;
+   if(components.enabled()){
+    const payload={sku:body.p_sku,size:body.p_size,price,available:body.p_available,
+     ...(!itemDraft.existing?{name:body.p_label,category_id:$('category-select').value}:{})};
+    const signature=JSON.stringify(payload);
+    const id=itemDraft.last?.signature===signature?itemDraft.last.id:crypto.randomUUID();
+    itemDraft.last={signature,id};
+    r=await componentRpc(body.p_branch,'SAVE_PRODUCT_SIZE',{...payload,request_id:id});
+   }else r=await sb.rpc('coffee_pos_menu_manage_v1',body);
    if(r.error||r.data?.saved!==true)throw Error('cannot save');
    if(photo){
      const image=await sb.rpc('coffee_pos_photo_v1',{p_branch:body.p_branch,p_op:'SAVE',p_sku:body.p_sku,p_jpeg:photo});
