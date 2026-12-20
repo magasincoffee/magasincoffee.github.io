@@ -16,3 +16,7 @@ Không phải MAGASIN CUP. Không tích hợp vào trang đang dùng bằng comm
 - Chuẩn hóa danh mục Sapo từ bản xuất được phép dùng, giữ mã món/size/topping; đối chiếu chênh lệch giữa chi nhánh. Không chỉnh hoặc xóa Sapo.
 - Chạy thử một chi nhánh với dữ liệu thử, kiểm tra máy in, đường truyền, lỗi/mất phản hồi giữa thu tiền và tạo đơn, quyền truy cập, hủy/hoàn và chốt ca. Người dùng quyết định thời điểm chuyển đổi, có cách quay lại. Không ghi kép đơn thật vào cả hai hệ thống.
 - Bán tại bàn, đơn giao hàng, tồn định lượng và hóa đơn cần xác định theo cách các quán đang dùng Sapo trước khi tuyên bố thay thế hoàn chỉnh.
+
+## Điều hướng đã chốt
+
+Tài khoản có quyền bán: mặc định mở trực tiếp menu và giỏ. Hai khu chính Bán hàng / Nhân viên; Pha chế và Chốt ca chỉ mở từ Bán hàng theo quyền; chấm công, lịch, yêu cầu, đào tạo và lương nằm trong Nhân viên. Đổi khu trong cùng phiên không được xóa giỏ đang nhập. Tài khoản chỉ làm pha chế hoặc không có quyền bán không được mở POS bằng URL trực tiếp. Bản xem thử dùng mô phỏng vai trò, không phải phân quyền thật.
