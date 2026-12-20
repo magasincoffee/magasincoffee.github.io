@@ -317,7 +317,7 @@ async function start(){
     const core=window.MAGASIN_CORE;
     sb=core?.supabase?.get();
     profile=await core.supabase.requireActive();
-    const nav=document.querySelector('header nav a');
+    const nav=$('staff-home-link');
     if(profile.role==='OWNER'){nav.href='/owner/';nav.textContent='Quản lý';}
     if(profile.role==='STORE_MANAGER'){nav.href='/manager/';nav.textContent='Quản lý';}
     const access=await resolveCoffeePosAccess({sb,profile,requestedView:'sell'});
@@ -330,9 +330,15 @@ async function start(){
     $('branch').replaceChildren(new Option('Chọn chi nhánh',''),...choices.map(b=>new Option(b.name,b.branchId)));
     // Pending requests are returned to the original branch rather than losing the retry ID.
     const existing=choices.filter(b=>{try{return !!JSON.parse(sessionStorage.getItem('magasin-coffee-pos-v1:'+profile.id+':'+b.branchId)||'{}').pending;}catch{return false;}});
-    $('branch').value=existing.length===1?existing[0].branchId:choices.length===1?choices[0].branchId:'';
+    const recentKey='magasin-coffee-pos-last-branch-v1:'+profile.id;
+    let recent='';try{recent=sessionStorage.getItem(recentKey)||'';}catch{}
+    $('branch').value=existing.length===1?existing[0].branchId:choices.length===1?choices[0].branchId:choices.some(b=>b.branchId===recent)?recent:'';
     $('sale').hidden=false;
-    $('branch').addEventListener('change',()=>loadBranch($('branch').value));
+    $('branch').addEventListener('change',()=>{
+      const selected=$('branch').value;
+      try{if(selected)sessionStorage.setItem(recentKey,selected);else sessionStorage.removeItem(recentKey);}catch{}
+      loadBranch(selected);
+    });
     $('search').addEventListener('input',renderProducts);
     $('open-cart').addEventListener('click',()=>openCart(false));
     $('open-payment').addEventListener('click',()=>openCart(true));

@@ -8,10 +8,10 @@ const root=resolve(process.env.QA_REPO_ROOT||join(__dirname,'../..'));
 const actor='10000000-0000-0000-0000-000000000001',branch='20000000-0000-0000-0000-000000000001';
 const fixture=(mode)=>`
   window.__requests=[];window.__stage='QUEUED';window.__shift=false;window.__menu=[];
-  window.MAGASIN_CORE={supabase:{
+  window.MAGASIN_CORE={roles:{hasRole:(p,allowed)=>allowed.includes(p.role)},supabase:{
    requireActive:async()=>{if(${JSON.stringify(mode)}==='signedout') throw Error('not signed in'); return {id:${JSON.stringify(actor)},role:${JSON.stringify(mode.startsWith('manager')?'STORE_MANAGER':'STAFF')},status:'ACTIVE'};},
    get:()=>({auth:{getUser:async()=>({data:{user:{id:${JSON.stringify(actor)}}}})},rpc:async(name,args)=>{
-    if(name==='coffee_pos_my_access_v1') return {data:[{actor_id:${JSON.stringify(actor)},branch_id:${JSON.stringify(branch)},branch_name:'CN thử',permissions:${JSON.stringify(mode==="prepare"?["PREPARE"]:mode==="manager"?["CLOSE_SHIFT","MANAGE_MENU"]:mode==="manager-seller"?["SELL","MANAGE_MENU"]:["SELL"])} }]};
+    if(name==='coffee_pos_my_access_v1') return {data:[{actor_id:${JSON.stringify(actor)},branch_id:${JSON.stringify(branch)},branch_name:'CN thử',permissions:${JSON.stringify(mode==="prepare"?["PREPARE"]:mode==="manager"?["CLOSE_SHIFT","MANAGE_MENU"]:mode==="manager-seller"?["SELL","MANAGE_MENU"]:["SELL"])} },...(${JSON.stringify(mode==="multi")}? [{actor_id:${JSON.stringify(actor)},branch_id:"20000000-0000-0000-0000-000000000002",branch_name:"CN thứ hai",permissions:["SELL"]}]:[])]};
     if(name==='coffee_pos_catalog_v1'&&${JSON.stringify(mode)}==='manager-seller')return {data:JSON.parse(sessionStorage.getItem('test-menu')||'[]').map(r=>({...r,toppings:[]}))};
     if(name==='coffee_pos_catalog_v1')return {data:[{sku:'ts',label:'Trà sữa',size:'L',unit_price:45000,available:true,toppings:[{id:'pearl',name:'Trân châu',price:7000},...Array.from({length:10},(_,i)=>({id:'extra-'+i,name:'Topping '+i,price:5000}))]},...[["1L",55000],["M",39000]].map(([size,unit_price])=>({sku:'ts',label:'Trà sữa',size,unit_price,available:true,toppings:[{id:'pearl',name:'Trân châu',price:7000}]}))]};
     if(name==='coffee_pos_checkout_cash_v1'){window.__requests.push(args);if(window.__requests.length===1)throw Error('simulated lost response');return {data:{id:'TEST-001',branch:${JSON.stringify(branch)},total:52000,received:60000,change:8000,created_at:'2026-12-20T03:00:00Z',items:[{qty:1,name:'Trà sữa',size:'L',amount:52000,toppings:[{name:'Trân châu'}],note:'Ít đá'}]}};}
@@ -61,6 +61,7 @@ const type={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs'
     if(u.origin!==origin){
       assert.equal(u.hostname,'cdn.jsdelivr.net');return route.fulfill({body:'',contentType:'text/javascript'});
     }
+    if(u.pathname==='/06_EMPLOYEE/runtime/employee-runtime-v1.html')return route.fulfill({body:'<!doctype html><title>Hồ sơ nhân viên thử</title><h1>Hôm nay</h1>',contentType:'text/html'});
     if(u.pathname==='/02_CORE/shared/shared-core-v1.js')return route.fulfill({body:fixture(mode),contentType:'text/javascript'});
     return route.continue();
    });
@@ -147,11 +148,17 @@ const type={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs'
    const {ctx,page}=await make(mode,360);await page.getByText(notice,{exact:false}).waitFor();
    assert.equal(await page.getByRole('button',{name:'Lưu đơn tiền mặt thử'}).count(),0);await ctx.close();
   }
-  const sellerEntry=await make('cashier',360,'/employee/');
+  const sellerEntry=await make('multi',360,'/employee/');
   await sellerEntry.page.waitForURL(origin+'/pos/');
+  await sellerEntry.page.getByLabel('Chi nhánh').selectOption({label:'CN thứ hai'});
   await sellerEntry.page.getByRole('button',{name:/Trà sữa/}).waitFor();
   await sellerEntry.page.getByRole('link',{name:'Nhân viên'}).click();
-  await sellerEntry.page.waitForURL(origin+'/06_EMPLOYEE/?canonical=employee-root');
+  await sellerEntry.page.getByRole('link',{name:'Bán hàng',exact:true}).waitFor();
+  await sellerEntry.page.frameLocator('#app').getByText('Hôm nay').waitFor();
+  assert.equal(await sellerEntry.page.getByRole('link',{name:'Nhân viên',exact:true}).getAttribute('aria-current'),'page');
+  await sellerEntry.page.getByRole('link',{name:'Bán hàng',exact:true}).click();
+  await sellerEntry.page.getByRole('button',{name:/Trà sữa/}).waitFor();
+  assert.equal(await sellerEntry.page.getByLabel('Chi nhánh').inputValue(),'20000000-0000-0000-0000-000000000002');
   await sellerEntry.ctx.close();
   const prepEntry=await make('prepare',360,'/employee/');
   await prepEntry.page.waitForURL(origin+'/pos/pha-che/');
