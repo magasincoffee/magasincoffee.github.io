@@ -35,7 +35,7 @@ const type={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs'
  let browser;
  try{
   browser=await chromium.launch({headless:true,...(executablePath?{executablePath}:{}),args:['--no-sandbox']});
-  async function make(mode,width){
+  async function make(mode,width,entry='/pos/') {
    const ctx=await browser.newContext({viewport:{width,height:780}});
    await ctx.route('**/*',async route=>{
     const u=new URL(route.request().url());
@@ -45,7 +45,7 @@ const type={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs'
     if(u.pathname==='/02_CORE/shared/shared-core-v1.js')return route.fulfill({body:fixture(mode),contentType:'text/javascript'});
     return route.continue();
    });
-   const page=await ctx.newPage();await page.goto(origin+'/pos/');return {ctx,page};
+   const page=await ctx.newPage();await page.goto(origin+entry);return {ctx,page};
   }
   for(const width of [360,1280]){
    const {ctx,page}=await make('cashier',width);
@@ -67,6 +67,15 @@ const type={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs'
    const {ctx,page}=await make(mode,360);await page.getByText(notice,{exact:false}).waitFor();
    assert.equal(await page.getByRole('button',{name:'Lưu đơn tiền mặt thử'}).count(),0);await ctx.close();
   }
-  console.log('PASS: native POS browser, mobile + desktop, cash retry, prep denied, signed-out blocked');
+  const sellerEntry=await make('cashier',360,'/employee/');
+  await sellerEntry.page.waitForURL(origin+'/pos/');
+  await sellerEntry.page.getByRole('button',{name:/Trà sữa/}).waitFor();
+  await sellerEntry.page.getByRole('link',{name:'Nhân viên'}).click();
+  await sellerEntry.page.waitForURL(origin+'/06_EMPLOYEE/?canonical=employee-root');
+  await sellerEntry.ctx.close();
+  const prepEntry=await make('prepare',360,'/employee/');
+  await prepEntry.page.waitForURL(origin+'/06_EMPLOYEE/?canonical=employee-root');
+  await prepEntry.ctx.close();
+  console.log('PASS: native POS mobile and desktop, cash retry, prep denied, signed-out blocked, employee entry and exit');
  }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exitCode=1;});
