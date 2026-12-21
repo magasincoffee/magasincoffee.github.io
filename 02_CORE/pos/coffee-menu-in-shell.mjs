@@ -21,7 +21,7 @@ function open(event) {
     frame = document.createElement('iframe');
     frame.className = 'magasin-coffee-menu-frame';
     frame.title = 'Cài menu bán hàng';
-    frame.src = '/pos/cai-menu/?embedded=1&v=5';
+    frame.src = '/pos/cai-menu/?embedded=1&v=6';
     frame.addEventListener('load', () => { if (!frame.hidden) frame.focus(); });
     const style = document.createElement('style');
     style.textContent = '.magasin-coffee-menu-frame{position:fixed;inset:var(--m-shell-topbar-height,64px) 0 0 var(--m-shell-sidebar-width,248px);width:calc(100% - var(--m-shell-sidebar-width,248px));height:calc(100dvh - var(--m-shell-topbar-height,64px));background:#f7f9fb;border:0;z-index:18}.magasin-coffee-menu-frame[hidden],[data-shell-key="coffee-menu"][hidden]{display:none!important}@media(max-width:1024px){.magasin-coffee-menu-frame{left:0;width:100%}}';

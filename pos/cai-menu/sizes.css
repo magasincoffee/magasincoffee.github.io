@@ -20,3 +20,16 @@
 #component-fields>p{margin:.4rem 0}
 
 .prep-grid .menu-product-actions button{width:auto;flex:1 1 120px}
+
+#menu-tabs{display:flex;flex-wrap:wrap}
+#menu-tabs button{flex:1 1 auto}
+#menu-tabs button[hidden],#variant-fields[hidden]{display:none}
+#variant-fields{border:0;margin:0;padding:0;min-width:0}
+.menu-sizes li{flex-wrap:wrap}
+.menu-sizes li>div{flex:1 1 7rem;min-width:0;overflow-wrap:anywhere}
+.menu-sizes li button{flex:0 1 auto;width:auto;max-width:100%}
+#items>article{min-width:0}
+.size-link-list{display:grid;gap:.55rem}
+.size-link-list fieldset{min-width:0;border:1px solid #d8e1da;border-radius:8px;padding:.6rem}
+.size-link-list legend{font-weight:700}
+.size-link-list output{display:block;font-weight:700;margin-top:.5rem}

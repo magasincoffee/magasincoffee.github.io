@@ -89,7 +89,7 @@ function attachDiagnostics(page,label){
         url.startsWith(BASE+"/02_CORE/shared/") ||
         // The menu entry module is loaded only to discover privileges in this shell.
         // The cold route deliberately tears down the old shell; cover its exact import graph.
-        (r.method()==="GET" && ["/02_CORE/pos/coffee-menu-in-shell.mjs?v=2", "/02_CORE/pos/pos-actor-access.mjs",
+        (r.method()==="GET" && ["/02_CORE/pos/coffee-menu-in-shell.mjs?v=3", "/02_CORE/pos/pos-actor-access.mjs",
          "/02_CORE/pos/employee-pos-entry.mjs"].some(asset=>url===BASE+asset))
       ))
     );
@@ -195,7 +195,7 @@ for(const spec of [
 }
 
 const assetSpecs=[
-  ["/02_CORE/pos/coffee-menu-in-shell.mjs?v=2","/pos/cai-menu/?embedded=1&v=5"],
+  ["/02_CORE/pos/coffee-menu-in-shell.mjs?v=3","/pos/cai-menu/?embedded=1&v=6"],
   ["/02_CORE/pos/pos-actor-access.mjs","resolveCoffeePosAccess"],
   ["/02_CORE/pos/employee-pos-entry.mjs","selectLanding"],
   ["/02_CORE/ui/magasin-ui-v2-shell.css?v=20261001-ui-unified1","--m-control-touch-height"],
