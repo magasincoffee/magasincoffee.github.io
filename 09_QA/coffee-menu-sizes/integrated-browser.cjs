@@ -123,8 +123,20 @@ const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs'
   await d.getByRole('button',{name:'Lưu topping',exact:true}).click();
   await m.getByRole('heading',{name:'Thạch dừa QA',exact:true}).waitFor();
   await tab('Món').click();
+  const assertCategoryArrow=async(select)=>{
+    await select.waitFor();
+    const css=await select.evaluate(n=>{const s=getComputedStyle(n);return {bg:s.backgroundImage,padding:s.paddingRight,height:n.getBoundingClientRect().height}});
+    assert.match(css.bg,/data:image\/svg/);
+    assert.ok(parseFloat(css.padding)>=36&&css.height>=44);
+  };
+  await m.getByRole('button',{name:'Thêm món',exact:true}).click();
+  const draftCategory=d.getByLabel('Danh mục món',{exact:true});
+  await assertCategoryArrow(draftCategory);
+  await draftCategory.selectOption({label:'Món theo mùa'});
+  await draftCategory.press('Escape');
   await m.getByLabel('Tìm món',{exact:true}).fill('qa001');
   await m.getByRole('button',{name:'Sửa món Món thử 1',exact:true}).click();
+  await assertCategoryArrow(d.getByLabel('Danh mục món',{exact:true}));
   await d.getByLabel('Tên món',{exact:true}).fill('Cà phê mùa hè QA');
   await d.getByLabel('Danh mục món',{exact:true}).selectOption({label:'Món theo mùa'});
   await d.getByRole('button',{name:'Lưu thông tin món',exact:true}).click();
