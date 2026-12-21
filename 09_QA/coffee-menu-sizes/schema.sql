@@ -3,13 +3,13 @@ begin;
 do $$ begin if current_database()<>'coffee_pos_components_qa' then raise exception 'ISOLATED_DATABASE_ONLY';end if;end $$;
 lock table coffee_pos_native_v1.menu in exclusive mode;
 create table coffee_pos_native_v1.size_definitions(
- id text primary key check(id~'^[A-Za-z0-9_-]{1,24}$'), surcharge bigint not null check(surcharge between 0 and 999999999),active boolean not null default true);
+ id text primary key check(id~'^[A-Za-z0-9_-]{1,24}$'), surcharge bigint not null check(surcharge between 0 and 100000000),active boolean not null default true);
 create unique index size_definitions_id_ci on coffee_pos_native_v1.size_definitions(lower(id));
 create table coffee_pos_native_v1.size_products(
- sku text primary key,base_price bigint not null check(base_price between 0 and 999999999));
+ sku text primary key,base_price bigint not null check(base_price between 0 and 100000000));
 create table coffee_pos_native_v1.size_links(
  sku text references coffee_pos_native_v1.size_products, size_id text references coffee_pos_native_v1.size_definitions,
- available boolean not null, override_price bigint check(override_price between 0 and 999999999), primary key(sku,size_id));
+ available boolean not null, override_price bigint check(override_price between 0 and 100000000), primary key(sku,size_id));
 create index size_links_by_size on coffee_pos_native_v1.size_links(size_id,sku);
 alter table coffee_pos_native_v1.size_definitions enable row level security;
 alter table coffee_pos_native_v1.size_products enable row level security;
@@ -76,7 +76,7 @@ begin
  perform pg_advisory_xact_lock(hashtextextended('coffee-native-menu:'||bs[1]::text,0));
  select * into prior from coffee_pos_native_v1.component_requests q where q.actor=actor_id and q.request_id=req;
  if found then
- if prior.operation<>'SIZE_'||op or prior.payload is distinct from p_payload then raise exception 'MENU_COMPONENT_REQUEST_CONFLICT';end if;
+ if prior.operation<>('SIZE_'||op) or prior.payload is distinct from p_payload then raise exception 'MENU_COMPONENT_REQUEST_CONFLICT';end if;
  return prior.response;
  end if;
  lock table coffee_pos_native_v1.menu in exclusive mode;
@@ -85,7 +85,9 @@ begin
    if not coalesce(nm~'^[A-Za-z0-9_-]{1,24}$',false)
       or not coalesce(jsonb_typeof(p_payload->'surcharge')='number' and (p_payload->>'surcharge')~'^[0-9]{1,9}$',false)
       or jsonb_typeof(p_payload->'active') is distinct from 'boolean' then raise exception 'MENU_SIZE_BAD_FIELDS';end if;
-   amount:=(p_payload->>'surcharge')::bigint;active_flag:=(p_payload->>'active')::boolean;
+   amount:=(p_payload->>'surcharge')::bigint;
+   if amount>100000000 then raise exception 'MENU_SIZE_PRICE_LIMIT';end if;
+   active_flag:=(p_payload->>'active')::boolean;
    if code is null then
      if (select count(*) from coffee_pos_native_v1.size_definitions)>=100 then raise exception 'MENU_SIZE_LIMIT';end if;
      insert into coffee_pos_native_v1.size_definitions values(nm,amount,active_flag);code:=nm;
@@ -94,7 +96,7 @@ begin
      update coffee_pos_native_v1.size_definitions d set surcharge=amount,active=active_flag where d.id=code;
      if not found then raise exception 'MENU_SIZE_NOT_FOUND';end if;
    end if;
-   if exists(select 1 from coffee_pos_native_v1.size_effective e where e.size_id=code and e.price>999999999) then raise exception 'MENU_SIZE_PRICE_LIMIT';end if;
+   if exists(select 1 from coffee_pos_native_v1.size_effective e where e.size_id=code and e.price>100000000) then raise exception 'MENU_SIZE_PRICE_LIMIT';end if;
    update coffee_pos_native_v1.menu m set unit_price=e.price,available=e.available
     from coffee_pos_native_v1.size_effective e where m.branch=any(bs) and m.sku=e.sku and m.size=e.size_id and e.size_id=code
     and (m.unit_price,m.available) is distinct from (e.price,e.available);
@@ -112,6 +114,7 @@ begin
      if not found or not coalesce(item~'^[A-Za-z0-9_-]{1,48}$' and char_length(nm) between 1 and 100 and nm !~ '[[:cntrl:]]',false)
  then raise exception 'MENU_PRODUCT_BAD_NAME';end if;
    end if;
+   if (p_payload->>'base_price')::bigint>100000000 then raise exception 'MENU_SIZE_PRICE_LIMIT';end if;
    insert into coffee_pos_native_v1.size_products values(item,(p_payload->>'base_price')::bigint)
     on conflict(sku) do update set base_price=excluded.base_price;
    for j in select value from jsonb_array_elements(p_payload->'links') loop
@@ -120,12 +123,13 @@ begin
        or (j->>'override_price' is not null and not coalesce(jsonb_typeof(j->'override_price')='number' and (j->>'override_price')~'^[0-9]{1,9}$',false))
        or not exists(select 1 from coffee_pos_native_v1.size_definitions d where d.id=code)
      then raise exception 'MENU_SIZE_BAD_LINK';end if;
+     if (j->>'override_price')::bigint>100000000 then raise exception 'MENU_SIZE_PRICE_LIMIT';end if;
      linked_ids:=array_append(linked_ids,code);
      insert into coffee_pos_native_v1.size_links values(item,code,(j->>'available')::boolean,(j->>'override_price')::bigint)
       on conflict(sku,size_id) do update set available=excluded.available,override_price=excluded.override_price;
    end loop;
    delete from coffee_pos_native_v1.size_links l where l.sku=item and not(l.size_id=any(linked_ids));
-   if exists(select 1 from coffee_pos_native_v1.size_effective e where e.sku=item and e.price>999999999) then raise exception 'MENU_SIZE_PRICE_LIMIT';end if;
+   if exists(select 1 from coffee_pos_native_v1.size_effective e where e.sku=item and e.price>100000000) then raise exception 'MENU_SIZE_PRICE_LIMIT';end if;
    if exists(select 1 from unnest(bs) b(branch) where
         (select count(*) from coffee_pos_native_v1.menu m where m.branch=b.branch)+
         (select count(*) from unnest(linked_ids) v(size_id) where not exists(select 1 from coffee_pos_native_v1.menu m where m.branch=b.branch and m.sku=item and m.size=v.size_id))>500)
