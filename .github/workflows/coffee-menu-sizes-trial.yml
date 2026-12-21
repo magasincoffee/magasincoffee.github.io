@@ -41,7 +41,7 @@ jobs:
           test "$PGHOST" = 127.0.0.1
           test "$PGDATABASE" = coffee_pos_components_qa
           if ! command -v psql >/dev/null; then sudo apt-get update && sudo apt-get install -y postgresql-client; fi
-          psql -X -v ON_ERROR_STOP=1 -c 'CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE pos_fixture_backend NOLOGIN; CREATE ROLE service_role NOLOGIN;'
+          psql -X -v ON_ERROR_STOP=1 -c 'CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE pos_fixture_backend NOLOGIN;'
           for file in checkout-fixture.sql checkout-fixture.test.sql pos-actor-access.test.sql pos-native-cash.test.sql pos-native-prep.test.sql pos-native-shift.test.sql pos-native-menu.test.sql pos-native-photo.test.sql pos-native-toppings-qty.test.sql pos-shared-menu.test.sql; do
             psql -X -v ON_ERROR_STOP=1 -f "09_QA/coffee-pos-integrated/$file"
           done
