@@ -10,6 +10,8 @@ permissions:
 jobs:
   fixture:
     if: github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'qa/coffee-size-backend')
+    outputs:
+      fixture_diagnostic: ${{ steps.pg.outputs.diagnostic }}
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     services:
@@ -31,13 +33,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Existing native POS tests and additive menu-components scenarios
+        id: pg
         run: |
           set -euo pipefail
+          exec > >(tee "$RUNNER_TEMP/size-pg.log") 2>&1
+          trap 'sleep 1; printf "diagnostic=%s\\n" "$(grep -E "(ERROR|FATAL|psql:)" "$RUNNER_TEMP/size-pg.log" | tail -1 | cut -c1-180)" >> "$GITHUB_OUTPUT"' EXIT
           test "$PGHOST" = 127.0.0.1
           test "$PGDATABASE" = coffee_pos_components_qa
           if ! command -v psql >/dev/null; then sudo apt-get update && sudo apt-get install -y postgresql-client; fi
-          psql -X -v ON_ERROR_STOP=1 -c 'CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE pos_fixture_backend NOLOGIN; CREATE ROLE service_role NOLOGIN;'
+          psql -X -v ON_ERROR_STOP=1 -c 'CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE pos_fixture_backend NOLOGIN;'
           for file in checkout-fixture.sql checkout-fixture.test.sql pos-actor-access.test.sql pos-native-cash.test.sql pos-native-prep.test.sql pos-native-shift.test.sql pos-native-menu.test.sql pos-native-photo.test.sql pos-native-toppings-qty.test.sql pos-shared-menu.test.sql; do
             psql -X -v ON_ERROR_STOP=1 -f "09_QA/coffee-pos-integrated/$file"
           done
           psql -X -v ON_ERROR_STOP=1 -f 09_QA/coffee-menu-sizes/isolation.test.sql
+
+  diagnostic:
+    needs: fixture
+    if: failure() && needs.fixture.outputs.fixture_diagnostic != ''
+    name: ${{ needs.fixture.outputs.fixture_diagnostic }}
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo 'Isolated fixture failure; inspect the preceding job.'
