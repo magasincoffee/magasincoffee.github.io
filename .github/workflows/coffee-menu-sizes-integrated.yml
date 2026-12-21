@@ -1,0 +1,52 @@
+name: Coffee size pricing · browser and PG17
+on:
+  push:
+    branches: ['qa/coffee-menu-sizes-integrated-20261221']
+    paths: ['pos/cai-menu/**','09_QA/coffee-menu-sizes/**','04_OWNER/Access/index.html','.github/workflows/coffee-menu-sizes-integrated.yml']
+  pull_request:
+    paths: ['pos/cai-menu/**','09_QA/coffee-menu-sizes/**','04_OWNER/Access/index.html','.github/workflows/coffee-menu-sizes-integrated.yml']
+permissions:
+  contents: read
+jobs:
+  fixture:
+    if: github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'qa/coffee-menu-sizes-integrated-20261221')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: fixture
+          POSTGRES_DB: coffee_pos_components_qa
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d coffee_pos_components_qa"
+          --health-interval 5s --health-timeout 4s --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGDATABASE: coffee_pos_components_qa
+      PGUSER: postgres
+      PGPASSWORD: fixture
+    steps:
+      - uses: actions/checkout@v4
+      - name: Existing native POS tests and additive menu-components scenarios
+        run: |
+          set -euo pipefail
+          test "$PGHOST" = 127.0.0.1
+          test "$PGDATABASE" = coffee_pos_components_qa
+          if ! command -v psql >/dev/null; then sudo apt-get update && sudo apt-get install -y postgresql-client; fi
+          psql -X -v ON_ERROR_STOP=1 -c 'CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE pos_fixture_backend NOLOGIN;'
+          for file in checkout-fixture.sql checkout-fixture.test.sql pos-actor-access.test.sql pos-native-cash.test.sql pos-native-prep.test.sql pos-native-shift.test.sql pos-native-menu.test.sql pos-native-photo.test.sql pos-native-toppings-qty.test.sql pos-shared-menu.test.sql; do
+            psql -X -v ON_ERROR_STOP=1 -f "09_QA/coffee-pos-integrated/$file"
+          done
+          psql -X -v ON_ERROR_STOP=1 -f 09_QA/coffee-menu-components/isolation.test.sql
+      - name: Add shared size catalog to the same isolated fixture
+        run: psql -X -v ON_ERROR_STOP=1 -f 09_QA/coffee-menu-sizes/schema.sql
+      - name: Real menu routes with authenticated disposable PG17
+        run: |
+          set -euo pipefail
+          qa="${RUNNER_TEMP}/coffee-menu-components-browser"
+          npm install --prefix "$qa" --no-audit --no-fund --ignore-scripts playwright@1.55.0 pg@8.16.3
+          "$qa/node_modules/.bin/playwright" install --with-deps chromium
+          NODE_PATH="$qa/node_modules" node 09_QA/coffee-menu-sizes/integrated-browser.cjs
